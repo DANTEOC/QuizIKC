@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { questions } from '@/lib/questions';
-import type { Answers, UserInfo, Question } from '@/lib/types';
+import type { Answers, UserInfo } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
