@@ -20,34 +20,38 @@ export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCard
         <CardTitle className="font-headline text-12pt leading-snug">{question.text}</CardTitle>
       </CardHeader>
       <CardContent>
-        <RadioGroup
-          value={currentAnswer?.toString()}
-          onValueChange={(value) => onAnswer(parseInt(value))}
-          className="flex flex-wrap justify-center gap-1 sm:gap-2 py-4"
-          aria-label={`Puntuación para la pregunta ${question.id}`}
-        >
-          {answerOptions.map((option) => (
-            <div key={option} className="flex flex-col items-center space-y-2">
-              <RadioGroupItem
-                value={option.toString()}
-                id={`q${question.id}-o${option}`}
-                className="sr-only"
-              />
-              <Label
-                htmlFor={`q${question.id}-o${option}`}
-                className={cn(
-                  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-border text-base font-bold transition-all",
-                  "hover:bg-accent/80",
-                  currentAnswer === option
-                    ? "bg-accent text-accent-foreground border-accent"
-                    : "bg-card"
-                )}
-              >
-                {option}
-              </Label>
-            </div>
-          ))}
-        </RadioGroup>
+        <div className="flex items-center justify-center gap-2 sm:gap-4 py-4">
+          <span className="text-xs text-muted-foreground text-center flex-shrink-0">Totalmente en<br/>desacuerdo</span>
+          <RadioGroup
+            value={currentAnswer?.toString()}
+            onValueChange={(value) => onAnswer(parseInt(value))}
+            className="flex flex-nowrap justify-center gap-1 sm:gap-2"
+            aria-label={`Puntuación para la pregunta ${question.id}`}
+          >
+            {answerOptions.map((option) => (
+              <div key={option} className="flex flex-col items-center space-y-2">
+                <RadioGroupItem
+                  value={option.toString()}
+                  id={`q${question.id}-o${option}`}
+                  className="sr-only"
+                />
+                <Label
+                  htmlFor={`q${question.id}-o${option}`}
+                  className={cn(
+                    "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-border text-base font-bold transition-all",
+                    "hover:bg-accent/80",
+                    currentAnswer === option
+                      ? "bg-accent text-accent-foreground border-accent"
+                      : "bg-card"
+                  )}
+                >
+                  {option}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+          <span className="text-xs text-muted-foreground text-center flex-shrink-0">Totalmente de<br/>acuerdo</span>
+        </div>
         <p className="text-center text-sm text-muted-foreground mt-4">Selecciona un número del 1 al 10.</p>
       </CardContent>
     </Card>
