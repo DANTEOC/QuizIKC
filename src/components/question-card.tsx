@@ -17,7 +17,7 @@ export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCard
     <Card className="w-full animate-in fade-in-50 duration-500">
       <CardHeader>
         <CardDescription className="font-headline italic text-primary">Pregunta {question.id} de 72</CardDescription>
-        <CardTitle className="font-body text-12pt leading-snug">{question.text}</CardTitle>
+        <CardTitle className="font-headline text-12pt leading-snug">{question.text}</CardTitle>
       </CardHeader>
       <CardContent>
         <RadioGroup
@@ -36,7 +36,7 @@ export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCard
               <Label
                 htmlFor={`q${question.id}-o${option}`}
                 className={cn(
-                  "flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-border text-base font-bold transition-all",
+                  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-border text-base font-bold transition-all",
                   "hover:bg-accent/80",
                   currentAnswer === option
                     ? "bg-accent text-accent-foreground border-accent"
