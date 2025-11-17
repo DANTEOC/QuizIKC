@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "Quiz": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quiz",
+      "type": "object",
+      "description": "Represents a quiz consisting of a set of questions.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Quiz entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name or title of the quiz."
+        },
+        "questionIds": {
+          "type": "array",
+          "description": "References to Questions in the quiz. (Relationship: Quiz 1:N Question)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "questionIds"
+      ]
+    },
+    "Question": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Question",
+      "type": "object",
+      "description": "Represents a single question in the quiz.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Question entity."
+        },
+        "quizId": {
+          "type": "string",
+          "description": "Reference to Quiz. (Relationship: Quiz 1:N Question)"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text of the question."
+        }
+      },
+      "required": [
+        "id",
+        "quizId",
+        "text"
+      ]
+    },
+    "Answer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Answer",
+      "type": "object",
+      "description": "Represents the user's answer to a specific question.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Answer entity."
+        },
+        "questionId": {
+          "type": "string",
+          "description": "Reference to Question. (Relationship: Question 1:N Answer)"
+        },
+        "value": {
+          "type": "number",
+          "description": "The numerical value of the answer (1-10)."
+        }
+      },
+      "required": [
+        "id",
+        "questionId",
+        "value"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/quizzes/{quizId}",
+        "definition": {
+          "entityName": "Quiz",
+          "schema": {
+            "$ref": "#/backend/entities/Quiz"
+          },
+          "description": "Stores quiz documents, with each document representing a single quiz.",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier for the quiz."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizzes/{quizId}/questions/{questionId}",
+        "definition": {
+          "entityName": "Question",
+          "schema": {
+            "$ref": "#/backend/entities/Question"
+          },
+          "description": "Stores question documents, associated with a specific quiz. Includes denormalized data from parent 'quiz', if required for authorization independence (e.g., quiz owner).",
+          "params": [
+            {
+              "name": "quizId",
+              "description": "The unique identifier for the parent quiz."
+            },
+            {
+              "name": "questionId",
+              "description": "The unique identifier for the question."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to organize quizzes, questions, and answers efficiently, focusing on a path-based ownership model for simplicity and security. Since the problem statement indicates that the answers will only live in the client, we will not persist the answers. This significantly reduces the database burden. The structure is designed for ease of querying and management, with each entity residing in its own collection.\n\nQuizzes are stored in the `/quizzes/{quizId}` collection. Questions related to a specific quiz are stored in the `/quizzes/{quizId}/questions/{questionId}` subcollection. This hierarchical structure simplifies querying for questions belonging to a particular quiz.\n\nThis design achieves Authorization Independence because authorization checks, if needed, can be performed at each level (quiz or question) independently without needing to fetch data from parent documents. For example, if access to questions needs to be restricted based on quiz ownership, the quiz owner information can be denormalized into each question document.\n\nSince the application does not persist answer data, QAPs are not applicable in this scenario. However, if answer persistence was a requirement, a subcollection `/quizzes/{quizId}/questions/{questionId}/answers/{answerId}` could be used, and authorization data (e.g., user ID) would be denormalized into the answer documents to ensure QAPs."
+  }
+}
