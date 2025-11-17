@@ -76,12 +76,13 @@ export function QuizNavigation({
                 <div tabIndex={0}>
                     <Button
                         size="lg"
-                        onClick={currentIndex === totalQuestions - 1 ? onFinish : onNext}
-                        disabled={currentIndex === totalQuestions - 1 && !allAnswered}
-                        aria-label={currentIndex === totalQuestions - 1 ? "Finalizar" : "Siguiente pregunta"}
+                        onClick={onFinish}
+                        disabled={!allAnswered}
+                        className={currentIndex === totalQuestions - 1 ? 'flex' : 'hidden'}
+                        aria-label="Finalizar"
                         >
-                        {currentIndex === totalQuestions - 1 ? "Finalizar" : "Siguiente"}
-                        {currentIndex === totalQuestions - 1 ? <CheckCircle className="ml-2 h-5 w-5" /> : <ArrowRight className="ml-2 h-5 w-5" />}
+                        Finalizar
+                        <CheckCircle className="ml-2 h-5 w-5" />
                     </Button>
                 </div>
             </TooltipTrigger>

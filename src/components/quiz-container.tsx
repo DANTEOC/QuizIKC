@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { questions } from '@/lib/questions';
 import type { Answers, UserInfo } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
@@ -34,23 +34,18 @@ export function QuizContainer() {
     }, {} as {[key: number]: boolean});
   }, [answers]);
 
-  const handleAnswer = (questionId: number, answer: number) => {
-    setAnswers(prev => ({ ...prev, [questionId]: answer }));
-  };
-  
   const handleNext = () => {
-    const currentQuestion = questions[currentQuestionIndex];
-    if (answers[currentQuestion.id] === undefined) {
-      toast({
-        title: "Respuesta requerida",
-        description: "Por favor, selecciona una respuesta antes de continuar.",
-        variant: "destructive",
-      });
-      return;
-    }
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
     }
+  };
+
+  const handleAnswer = (questionId: number, answer: number) => {
+    setAnswers(prev => ({ ...prev, [questionId]: answer }));
+    
+    setTimeout(() => {
+      handleNext();
+    }, 1000);
   };
   
   const handlePrevious = () => {
