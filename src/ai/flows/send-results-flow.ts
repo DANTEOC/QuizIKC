@@ -5,6 +5,7 @@ import { z } from 'genkit';
 import { UserInfo, Answers, Question, Category } from '@/lib/types';
 import { render } from '@react-email/render';
 import { ResultsEmail } from '@/emails/results-email';
+import { Resend } from 'resend';
 
 const SendResultsInputSchema = z.object({
   userInfo: z.any(), // Using any for complex nested types not easily representable in Zod for this context.
@@ -47,23 +48,28 @@ const sendResultsFlow = ai.defineFlow(
         answer: answers[q.id] || 'N/A'
     }));
     
-    // This uses a placeholder for an email sending tool/service
-    // In a real app, you would integrate a service like Resend, SendGrid, etc.
     const sendEmailTool = ai.defineTool(
         {
           name: 'sendEmail',
-          description: 'Sends an email.',
+          description: 'Sends an email using Resend.',
           inputSchema: z.object({
             to: z.string(),
+            from: z.string(),
             subject: z.string(),
             html: z.string(),
           }),
           outputSchema: z.void(),
         },
-        async ({ to, subject, html }) => {
-          // Placeholder for actual email sending logic
-          // Replace with your email provider's SDK (e.g., Resend, SendGrid)
-          console.log(`Email sent to ${to} with subject "${subject}"`);
+        async ({ to, from, subject, html }) => {
+          const resend = new Resend(process.env.RESEND_API_KEY);
+          try {
+            await resend.emails.send({ from, to, subject, html });
+            console.log(`Email sent to ${to} with subject "${subject}"`);
+          } catch (error) {
+            console.error("Error sending email:", error);
+            // Optionally re-throw or handle the error as needed
+            throw new Error('Failed to send email');
+          }
         }
     );
 
@@ -80,6 +86,7 @@ const sendResultsFlow = ai.defineFlow(
 
     await sendEmailTool({
         to: 'diagnostico@javierdelagarza.com',
+        from: 'Resultados del Quiz <onboarding@resend.dev>',
         subject: `Nuevos resultados del quiz de: ${userInfo.firstName} ${userInfo.lastName}`,
         html: adminEmailHtml,
     });
@@ -96,6 +103,7 @@ const sendResultsFlow = ai.defineFlow(
       
     await sendEmailTool({
         to: userInfo.email,
+        from: 'Resultados del Diagnóstico <onboarding@resend.dev>',
         subject: 'Tus resultados del Diagnóstico de Coherencia',
         html: userEmailHtml,
     });
