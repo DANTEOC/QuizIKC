@@ -1,0 +1,55 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import type { Question } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+type QuestionCardProps = {
+  question: Question;
+  currentAnswer?: number;
+  onAnswer: (answer: number) => void;
+};
+
+export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCardProps) {
+  const answerOptions = Array.from({ length: 10 }, (_, i) => i + 1);
+
+  return (
+    <Card className="w-full animate-in fade-in-50 duration-500">
+      <CardHeader>
+        <CardDescription className="font-headline text-primary">Pregunta {question.id} de 72</CardDescription>
+        <CardTitle className="font-headline text-2xl leading-snug">{question.text}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <RadioGroup
+          value={currentAnswer?.toString()}
+          onValueChange={(value) => onAnswer(parseInt(value))}
+          className="flex flex-wrap justify-center gap-2 sm:gap-4 py-4"
+          aria-label={`Puntuación para la pregunta ${question.id}`}
+        >
+          {answerOptions.map((option) => (
+            <div key={option} className="flex flex-col items-center space-y-2">
+              <RadioGroupItem
+                value={option.toString()}
+                id={`q${question.id}-o${option}`}
+                className="sr-only"
+              />
+              <Label
+                htmlFor={`q${question.id}-o${option}`}
+                className={cn(
+                  "flex h-10 w-10 sm:h-12 sm:w-12 cursor-pointer items-center justify-center rounded-full border-2 border-border text-lg font-bold transition-all",
+                  "hover:bg-accent/20 hover:border-accent",
+                  currentAnswer === option
+                    ? "bg-accent text-accent-foreground border-accent"
+                    : "bg-card"
+                )}
+              >
+                {option}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
+        <p className="text-center text-sm text-muted-foreground mt-4">Selecciona un número del 1 al 10.</p>
+      </CardContent>
+    </Card>
+  );
+}
