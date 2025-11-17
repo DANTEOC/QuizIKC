@@ -1,21 +1,31 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { questions } from '@/lib/questions';
-import type { Answers } from '@/lib/types';
+import type { Answers, UserInfo, Question } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
+import { UserInfoForm } from './user-info-form';
+import { useToast } from "@/hooks/use-toast";
+import { sendResults } from '@/ai/flows/send-results-flow';
+import { categories } from '@/lib/categories';
 
 export function QuizContainer() {
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
+  const { toast } = useToast();
+
+  const handleUserInfoSubmit = (data: UserInfo) => {
+    setUserInfo(data);
+  };
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
-  const progress = useMemo(() => (answeredCount / questions.length) * 100, [answeredCount]);
-  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
+  const progress = useMemo(() => (answeredCount / questions.length) * 100, [answeredCount, questions.length]);
+  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount, questions.length]);
 
   const answeredQuestionsMap = useMemo(() => {
     return Object.keys(answers).reduce((acc, qId) => {
@@ -26,14 +36,18 @@ export function QuizContainer() {
 
   const handleAnswer = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    if (currentQuestionIndex < questions.length - 1) {
-        setTimeout(() => {
-            setCurrentQuestionIndex(prev => prev + 1);
-        }, 300);
-    }
   };
-
+  
   const handleNext = () => {
+    const currentQuestion = questions[currentQuestionIndex];
+    if (answers[currentQuestion.id] === undefined) {
+      toast({
+        title: "Respuesta requerida",
+        description: "Por favor, selecciona una respuesta antes de continuar.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
     }
@@ -51,22 +65,52 @@ export function QuizContainer() {
     }
   };
   
-  const handleFinish = () => {
-    if (allAnswered) {
+  const handleFinish = useCallback(async () => {
+    if (allAnswered && userInfo) {
       setIsFinished(true);
+      try {
+        await sendResults({
+          userInfo,
+          answers,
+          questions,
+          categories
+        });
+        toast({
+          title: "Resultados enviados",
+          description: "Hemos enviado tus resultados por correo electrónico.",
+        });
+      } catch (error) {
+        console.error("Failed to send results:", error);
+        toast({
+          title: "Error",
+          description: "No se pudieron enviar los resultados. Inténtalo de nuevo.",
+          variant: "destructive",
+        });
+      }
+    } else {
+         toast({
+            title: "Cuestionario incompleto",
+            description: "Debes responder a todas las preguntas para finalizar.",
+            variant: "destructive",
+        });
     }
-  };
+  }, [allAnswered, answers, userInfo, questions, categories, toast]);
   
   const handleRetake = () => {
     setAnswers({});
     setCurrentQuestionIndex(0);
     setIsFinished(false);
+    setUserInfo(null);
   };
+
+  if (!userInfo) {
+    return <UserInfoForm onSubmit={handleUserInfoSubmit} />;
+  }
 
   const currentQuestion = questions[currentQuestionIndex];
 
   if (isFinished) {
-    return <QuizSummary answers={answers} onRetake={handleRetake} />;
+    return <QuizSummary answers={answers} onRetake={handleRetake} categories={categories} />;
   }
 
   return (

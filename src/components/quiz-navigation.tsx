@@ -69,34 +69,29 @@ export function QuizNavigation({
         </PopoverContent>
       </Popover>
 
-      {currentIndex === totalQuestions - 1 ? (
-         <TooltipProvider>
-            <Tooltip delayDuration={0}>
-                <TooltipTrigger asChild>
-                    <div tabIndex={0}>
-                        <Button
-                            size="lg"
-                            onClick={onFinish}
-                            disabled={!allAnswered}
-                            >
-                            Finalizar
-                            <CheckCircle className="ml-2 h-5 w-5" />
-                        </Button>
-                    </div>
-                </TooltipTrigger>
-                { !allAnswered &&
-                <TooltipContent>
-                    <p>Debes responder a todas las preguntas para finalizar.</p>
-                </TooltipContent>
-                }
-            </Tooltip>
-        </TooltipProvider>
-      ) : (
-        <Button size="lg" onClick={onNext} aria-label="Siguiente pregunta">
-          Siguiente
-          <ArrowRight className="ml-2 h-5 w-5" />
-        </Button>
-      )}
+      
+      <TooltipProvider>
+        <Tooltip delayDuration={0}>
+            <TooltipTrigger asChild>
+                <div tabIndex={0}>
+                    <Button
+                        size="lg"
+                        onClick={allAnswered ? onFinish : onNext}
+                        aria-label={allAnswered ? "Finalizar" : "Siguiente pregunta"}
+                        >
+                        {allAnswered ? "Finalizar" : "Siguiente"}
+                        {allAnswered ? <CheckCircle className="ml-2 h-5 w-5" /> : <ArrowRight className="ml-2 h-5 w-5" />}
+                    </Button>
+                </div>
+            </TooltipTrigger>
+            { currentIndex === totalQuestions -1 && !allAnswered &&
+            <TooltipContent>
+                <p>Debes responder a todas las preguntas para finalizar.</p>
+            </TooltipContent>
+            }
+        </Tooltip>
+    </TooltipProvider>
+
     </div>
   );
 }
