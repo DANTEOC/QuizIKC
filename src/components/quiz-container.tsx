@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
@@ -16,6 +17,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { collection, doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 
 export function QuizContainer() {
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
