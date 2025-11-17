@@ -5,7 +5,7 @@ import {
     Heading,
     Hr,
     Html,
-    Img,
+    Link,
     Preview,
     Section,
     Text,
@@ -25,10 +25,6 @@ import {
         email: string;
     };
   }
-  
-  const baseUrl = process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : '';
   
   export const ResultsEmail = ({
     name,
@@ -51,7 +47,7 @@ import {
           <Text style={paragraph}>
             {forAdmin
               ? 'Un usuario ha completado el diagnóstico. Aquí están los detalles:'
-              : 'Gracias por completar el Diagnóstico de Coherencia. Aquí tienes un resumen de tus resultados.'}
+              : 'Gracias por completar el Diagnóstico de Coherencia. A continuación, te compartimos un resumen de tus resultados y el siguiente paso recomendado.'}
           </Text>
           
           <Section style={summarySection}>
@@ -75,6 +71,24 @@ import {
               </tbody>
             </table>
           </Section>
+
+          {!forAdmin && (
+            <>
+                <Hr style={hr} />
+                <Section style={{textAlign: 'center', padding: '0 20px'}}>
+                    <Heading as="h2" style={subheading}>¿Listo para el siguiente paso?</Heading>
+                    <Text style={paragraph}>
+                        Ahora que tienes tus resultados, el siguiente paso es tener una conversación para explorarlos en profundidad.
+                    </Text>
+                    <Link
+                        href="https://tidycal.com/javierdelagarza/cita"
+                        style={button}
+                    >
+                        Agendar mi cita con Javier de la Garza
+                    </Link>
+                </Section>
+            </>
+          )}
   
           {forAdmin && (
             <>
@@ -99,7 +113,7 @@ import {
           )}
           
           <Hr style={hr} />
-          <Text style={footer}>Javier De La Garza - Desarrollo Personal</Text>
+          <Text style={footer}>Javier De La Garza - Brújula Kairológica</Text>
         </Container>
       </Body>
     </Html>
@@ -224,6 +238,18 @@ import {
     margin: '20px 0',
   };
   
+  const button = {
+    backgroundColor: '#C9A15F',
+    borderRadius: '3px',
+    color: '#fff',
+    fontSize: '16px',
+    textDecoration: 'none',
+    textAlign: 'center' as const,
+    display: 'inline-block',
+    padding: '12px 20px',
+    margin: '20px auto',
+  };
+
   const footer = {
     color: '#8898aa',
     fontSize: '12px',

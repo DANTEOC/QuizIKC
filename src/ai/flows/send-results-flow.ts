@@ -62,6 +62,7 @@ const sendResultsFlow = ai.defineFlow(
         },
         async ({ to, subject, html }) => {
           // Placeholder for actual email sending logic
+          // Replace with your email provider's SDK (e.g., Resend, SendGrid)
           console.log(`Email sent to ${to} with subject "${subject}"`);
         }
     );
@@ -88,7 +89,7 @@ const sendResultsFlow = ai.defineFlow(
           name: userInfo.firstName,
           totalScore,
           categoryScores,
-          questionsAndAnswers: [],
+          questionsAndAnswers: [], // Don't send detailed answers to the user
           forAdmin: false
         })
     );
