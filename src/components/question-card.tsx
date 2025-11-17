@@ -16,8 +16,8 @@ export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCard
   return (
     <Card className="w-full animate-in fade-in-50 duration-500">
       <CardHeader>
-        <CardDescription className="font-headline text-primary">Pregunta {question.id} de 72</CardDescription>
-        <CardTitle className="font-headline text-2xl leading-snug">{question.text}</CardTitle>
+        <CardDescription className="font-body text-primary">Pregunta {question.id} de 72</CardDescription>
+        <CardTitle className="font-body text-2xl leading-snug">{question.text}</CardTitle>
       </CardHeader>
       <CardContent>
         <RadioGroup
