@@ -72,9 +72,9 @@ export function QuizContainer() {
   return (
     <div className="w-full max-w-2xl flex flex-col gap-8">
       <div className="text-center">
-        <h1 className="font-headline text-4xl font-semibold tracking-tight text-primary" style={{color: '#C9A15F', fontSize: '36px'}}>Diagnóstico de Coherencia</h1>
-        <p className="mt-2 text-lg text-muted-foreground">Responde cada pregunta con un valor del 1 al 10.</p>
-        <p className="mt-1 text-sm text-muted-foreground">1 = Totalmente en desacuerdo y 10 = Totalmente de acuerdo</p>
+        <h1 className="font-headline text-4xl font-semibold tracking-tight italic" style={{color: '#C9A15F', fontSize: '36px'}}>Diagnóstico de Coherencia</h1>
+        <p className="mt-2 text-lg text-primary italic font-headline">Responde cada pregunta con un valor del 1 al 10.</p>
+        <p className="mt-1 text-sm text-primary italic font-headline">1 = Totalmente en desacuerdo y 10 = Totalmente de acuerdo</p>
       </div>
 
       <QuizProgress

@@ -14,12 +14,12 @@ export function QuizSummary({ answers, onRetake }: QuizSummaryProps) {
   return (
     <Card className="w-full max-w-2xl animate-in fade-in-50 duration-500">
       <CardHeader className="text-center">
-        <CardTitle className="font-headline text-3xl font-semibold" style={{color: '#C9A15F', fontSize: '36px'}}>Gracias</CardTitle>
-        <CardDescription>Este es el total de la suma de tus selecciones.</CardDescription>
+        <CardTitle className="font-headline text-3xl font-semibold italic" style={{color: '#C9A15F', fontSize: '36px'}}>Gracias</CardTitle>
+        <CardDescription className="text-primary font-headline italic">Este es el total de la suma de tus selecciones.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex justify-center items-center my-8">
-          <div className="flex h-32 w-32 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-5xl">
+          <div className="flex h-32 w-32 items-center justify-center rounded-full bg-accent text-accent-foreground font-bold text-5xl">
             {totalScore}
           </div>
         </div>
