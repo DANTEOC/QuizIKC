@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -23,24 +23,24 @@ import { useRouter } from 'next/navigation';
 import { doc, setDoc } from 'firebase/firestore';
 
 
-const formSchema = z.object({
+const baseFormSchema = z.object({
   email: z.string().email('Por favor, introduce un correo electrónico válido.'),
   password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.'),
   firstName: z.string().min(2, "El nombre debe tener al menos 2 caracteres.").optional(),
   lastName: z.string().min(2, "El apellido debe tener al menos 2 caracteres.").optional(),
   whatsapp: z.string().min(10, "El número de WhatsApp debe ser válido.").optional(),
+});
+
+const formSchema = baseFormSchema.extend({
+    isLogin: z.boolean().default(true),
 }).refine(data => {
     if (data.isLogin) return true;
     return !!data.firstName && !!data.lastName && !!data.whatsapp;
 }, {
-    message: "Todos los campos son requeridos para el registro.",
-    path: ['firstName'], // You can pick any field to display the error
+    message: "Nombre, apellidos y WhatsApp son requeridos para el registro.",
+    path: ['firstName'], 
 });
 
-// We need a little hack to add a property to the form data
-const extendedFormSchema = formSchema.extend({
-    isLogin: z.boolean().default(true),
-});
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -50,8 +50,8 @@ export default function LoginPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  const form = useForm<z.infer<typeof extendedFormSchema>>({
-    resolver: zodResolver(extendedFormSchema),
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
       email: '',
       password: '',
@@ -60,14 +60,10 @@ export default function LoginPage() {
       whatsapp: '',
       isLogin: true,
     },
-    context: {
-        isLogin: isLogin
-    }
   });
 
-  // Watch the isLogin state and update the form context
-  React.useEffect(() => {
-    form.setValue('isLogin', isLogin);
+  useEffect(() => {
+    form.setValue('isLogin', isLogin, { shouldValidate: true });
   }, [isLogin, form]);
 
 
@@ -82,7 +78,6 @@ export default function LoginPage() {
         const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
         
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
-        // We can assert that these values exist because of the .refine check
         const userData = { 
           email: userCredential.user.email,
           role: 'user',
