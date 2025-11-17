@@ -1,3 +1,4 @@
+
 export type Question = {
   id: number;
   text: string;
@@ -36,6 +37,8 @@ export type QuizResult = {
 
 export type UserProfile = {
   email: string;
-  name?: string;
+  firstName?: string;
+  lastName?: string;
+  whatsapp?: string;
   role: 'user' | 'paid' | 'admin';
 };

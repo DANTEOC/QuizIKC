@@ -3,12 +3,11 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { questions } from '@/lib/questions';
-import type { Answers, UserInfo, QuizResult, CategoryScore } from '@/lib/types';
+import type { Answers, UserInfo, QuizResult, CategoryScore, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
-import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
 import { categories } from '@/lib/categories';
@@ -19,7 +18,6 @@ import { Button } from './ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 
 export function QuizContainer() {
-  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
@@ -27,8 +25,9 @@ export function QuizContainer() {
   const { firestore, auth } = useFirebase();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -37,19 +36,24 @@ export function QuizContainer() {
   }, [user, isUserLoading, router]);
 
   useEffect(() => {
-    const checkUserRole = async () => {
+    const fetchUserProfile = async () => {
       if (user && firestore) {
+        setIsProfileLoading(true);
         const userDocRef = doc(firestore, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
-          setUserRole(userDoc.data().role);
+          setUserProfile(userDoc.data() as UserProfile);
         } else {
-          setUserRole('user'); // Default role if doc doesn't exist
+          // This case might happen if the doc creation failed after registration
+          setUserProfile({ email: user.email!, role: 'user' });
         }
+        setIsProfileLoading(false);
+      } else if (!isUserLoading) {
+        setIsProfileLoading(false);
       }
     };
-    checkUserRole();
-  }, [user, firestore]);
+    fetchUserProfile();
+  }, [user, firestore, isUserLoading]);
 
   const handleSimulatePayment = async () => {
     if (!user || !firestore) return;
@@ -57,7 +61,8 @@ export function QuizContainer() {
     const userDocRef = doc(firestore, 'users', user.uid);
     try {
         await updateDoc(userDocRef, { role: 'paid' });
-        setUserRole('paid');
+        // Optimistically update the local state
+        setUserProfile(prev => prev ? { ...prev, role: 'paid' } : null);
         toast({
             title: '¡Pago Exitoso!',
             description: 'Tu cuenta ha sido actualizada. Ahora tienes acceso al diagnóstico.',
@@ -72,11 +77,6 @@ export function QuizContainer() {
     } finally {
         setIsUpgrading(false);
     }
-  };
-
-
-  const handleUserInfoSubmit = (data: UserInfo) => {
-    setUserInfo(data);
   };
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
@@ -117,8 +117,15 @@ export function QuizContainer() {
   };
   
   const handleFinish = useCallback(async () => {
-    if (allAnswered && userInfo && user && firestore) {
+    if (allAnswered && userProfile && user && firestore) {
       setIsFinished(true);
+
+      const userInfo: UserInfo = {
+        firstName: userProfile.firstName || '',
+        lastName: userProfile.lastName || '',
+        whatsapp: userProfile.whatsapp || '',
+        email: userProfile.email,
+      };
 
       const categoryScores: CategoryScore[] = categories.map(category => {
         const score = category.questions.reduce((sum, qId) => {
@@ -168,20 +175,19 @@ export function QuizContainer() {
             variant: "destructive",
         });
     }
-  }, [allAnswered, answers, userInfo, toast, firestore, user]);
+  }, [allAnswered, answers, userProfile, toast, firestore, user, questions, categories]);
   
   const handleRetake = () => {
     setAnswers({});
     setCurrentQuestionIndex(0);
     setIsFinished(false);
-    setUserInfo(null);
   };
 
-  if (isUserLoading || userRole === null) {
+  if (isUserLoading || isProfileLoading) {
     return <div className="flex items-center justify-center min-h-screen">Cargando...</div>;
   }
 
-  if (userRole !== 'paid') {
+  if (userProfile?.role !== 'paid') {
     return (
         <div className="text-center p-8">
             <Card className="w-full max-w-md mx-auto">
@@ -201,10 +207,6 @@ export function QuizContainer() {
             </Card>
         </div>
     );
-  }
-
-  if (!userInfo) {
-    return <UserInfoForm onSubmit={handleUserInfoSubmit} />;
   }
 
   const currentQuestion = questions[currentQuestionIndex];

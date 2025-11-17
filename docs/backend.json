@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Quiz": {
@@ -116,9 +117,17 @@
           "format": "email",
           "description": "User's email address."
         },
-        "name": {
+        "firstName": {
           "type": "string",
-          "description": "User's display name."
+          "description": "User's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User's last name."
+        },
+        "whatsapp": {
+            "type": "string",
+            "description": "User's WhatsApp number."
         },
         "role": {
             "type": "string",
@@ -126,7 +135,7 @@
             "description": "The authorization role of the user."
         }
       },
-      "required": ["email", "role"]
+      "required": ["email", "role", "firstName", "lastName", "whatsapp"]
     }
   },
   "auth": {
