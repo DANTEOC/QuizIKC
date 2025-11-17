@@ -12,9 +12,8 @@ import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
 import { categories } from '@/lib/categories';
-import { useFirebase, useUser } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection, doc, getDoc } from 'firebase/firestore';
+import { useFirebase, useUser, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
@@ -28,7 +27,8 @@ export function QuizContainer() {
   const { firestore, auth } = useFirebase();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [hasPaid, setHasPaid] = useState<boolean | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [isUpgrading, setIsUpgrading] = useState(false);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -41,15 +41,39 @@ export function QuizContainer() {
       if (user && firestore) {
         const userDocRef = doc(firestore, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
-        if (userDoc.exists() && userDoc.data().role === 'paid') {
-          setHasPaid(true);
+        if (userDoc.exists()) {
+          setUserRole(userDoc.data().role);
         } else {
-          setHasPaid(false);
+          setUserRole('user'); // Default role if doc doesn't exist
         }
       }
     };
     checkUserRole();
   }, [user, firestore]);
+
+  const handleSimulatePayment = async () => {
+    if (!user || !firestore) return;
+    setIsUpgrading(true);
+    const userDocRef = doc(firestore, 'users', user.uid);
+    try {
+        await updateDoc(userDocRef, { role: 'paid' });
+        setUserRole('paid');
+        toast({
+            title: '¡Pago Exitoso!',
+            description: 'Tu cuenta ha sido actualizada. Ahora tienes acceso al diagnóstico.',
+        });
+    } catch (error) {
+        console.error("Error updating role:", error);
+        toast({
+            title: 'Error en el Pago',
+            description: 'No se pudo actualizar tu cuenta. Por favor, intenta de nuevo.',
+            variant: 'destructive',
+        });
+    } finally {
+        setIsUpgrading(false);
+    }
+  };
+
 
   const handleUserInfoSubmit = (data: UserInfo) => {
     setUserInfo(data);
@@ -153,23 +177,26 @@ export function QuizContainer() {
     setUserInfo(null);
   };
 
-  if (isUserLoading || hasPaid === null) {
+  if (isUserLoading || userRole === null) {
     return <div className="flex items-center justify-center min-h-screen">Cargando...</div>;
   }
 
-  if (hasPaid === false) {
+  if (userRole !== 'paid') {
     return (
         <div className="text-center p-8">
             <Card className="w-full max-w-md mx-auto">
                 <CardHeader>
-                    <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Acceso Denegado</CardTitle>
+                    <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Acceso al Diagnóstico</CardTitle>
                     <CardDescription className="font-body text-primary">
-                        No tienes permiso para realizar este diagnóstico.
+                        Realiza el pago para obtener acceso inmediato al diagnóstico.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <p className="font-body">Por favor, realiza el pago para obtener acceso o contacta al administrador si crees que esto es un error.</p>
-                    <Button onClick={() => auth.signOut()}>Cerrar Sesión</Button>
+                    <p className="font-body">Al completar el pago, tu cuenta se actualizará automáticamente y podrás comenzar.</p>
+                    <Button onClick={handleSimulatePayment} disabled={isUpgrading}>
+                      {isUpgrading ? 'Procesando Pago...' : 'Realizar Pago (Simulación)'}
+                    </Button>
+                    <Button variant="outline" onClick={() => auth.signOut()}>Cerrar Sesión</Button>
                 </CardContent>
             </Card>
         </div>

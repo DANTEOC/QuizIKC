@@ -54,12 +54,11 @@ export default function LoginPage() {
       } else {
         const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
         
-        // ** SIMULATION: Assign 'paid' role on registration **
-        // In a real app, this would be handled by a backend function after payment.
+        // Assign 'user' role on registration. The 'paid' role will be granted after "payment".
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
         const userData = { 
           email: userCredential.user.email,
-          role: 'paid' 
+          role: 'user' 
         };
 
         // Use non-blocking setDoc with custom error handling
