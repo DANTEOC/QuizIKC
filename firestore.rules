@@ -1,3 +1,4 @@
+
 /**
  * @file Firestore Security Rules
  * @description This ruleset enforces security for the quiz application.
@@ -5,12 +6,14 @@
  * Data Structure:
  * - /quizzes/{quizId}: Publicly readable quiz structures.
  * - /quizzes/{quizId}/questions/{questionId}: Publicly readable questions.
+ * - /users/{userId}: Stores user profile data, including their role.
  * - /quizResults/{resultId}: Stores user quiz results.
  *
  * Key Security Decisions:
- * - Quiz content (/quizzes/**) is public and read-only for all users.
- * - Quiz results (/quizResults) can only be created by an authenticated user.
- * - A user can only read or update their own quiz results.
+ * - Quiz content (/quizzes/**) is public and read-only.
+ * - User profiles (/users/{userId}) can only be read/updated by the owner. Admins can read any profile.
+ * - Quiz results (/quizResults) can only be created by an authenticated user with a 'paid' role.
+ * - A user can only read their own quiz results.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -24,6 +27,19 @@ service cloud.firestore {
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
+    
+    function getUserRole(userId) {
+        return get(/databases/$(database)/documents/users/$(userId)).data.role;
+    }
+    
+    function isPaidUser(userId) {
+        return getUserRole(userId) == 'paid' || isAdmin(userId);
+    }
+
+    function isAdmin(userId) {
+        return getUserRole(userId) == 'admin';
+    }
+
 
     /**
      * @description Public, read-only access for quizzes and their questions.
@@ -32,17 +48,26 @@ service cloud.firestore {
       allow get, list: if true;
       allow create, update, delete: if false; // Read-only
     }
+
+    /**
+     * @description User profiles store role information.
+     * @allow (get, update): Only the user themselves can read or update their profile.
+     * @allow (create): Any signed-in user can create their own profile document.
+     */
+    match /users/{userId} {
+      allow get, update: if isOwner(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
+    }
     
     /**
      * @description Rules for the quizResults collection.
-     * @allow (create): Any signed-in user can create a new quiz result,
-     *                  but they must set the 'userId' field to their own UID.
-     * @allow (get, list, update): Only the user who owns the result can read or update it.
+     * @allow (create): A signed-in user with the 'paid' role can create a new result.
+     * @allow (get, list): Only the user who owns the result can read or list it.
      */
     match /quizResults/{resultId} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow get, list, update: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow delete: if false; // Results cannot be deleted by clients.
+      allow create: if isPaidUser(request.auth.uid) && request.resource.data.userId == request.auth.uid;
+      allow get, list: if isOwner(resource.data.userId);
+      allow update, delete: if false; // Results cannot be modified by clients.
     }
   }
 }

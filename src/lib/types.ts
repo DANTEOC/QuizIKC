@@ -33,3 +33,9 @@ export type QuizResult = {
   totalScore: number;
   createdAt: Date;
 };
+
+export type UserProfile = {
+  email: string;
+  name?: string;
+  role: 'user' | 'paid' | 'admin';
+};

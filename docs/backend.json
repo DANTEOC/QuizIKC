@@ -53,31 +53,6 @@
         "text"
       ]
     },
-    "Answer": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Answer",
-      "type": "object",
-      "description": "Represents the user's answer to a specific question.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Answer entity."
-        },
-        "questionId": {
-          "type": "string",
-          "description": "Reference to Question. (Relationship: Question 1:N Answer)"
-        },
-        "value": {
-          "type": "number",
-          "description": "The numerical value of the answer (1-10)."
-        }
-      },
-      "required": [
-        "id",
-        "questionId",
-        "value"
-      ]
-    },
     "QuizResult": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Quiz Result",
@@ -130,12 +105,33 @@
         "totalScore",
         "createdAt"
       ]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores public-facing information about a user.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User's email address."
+        },
+        "name": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "role": {
+            "type": "string",
+            "enum": ["user", "paid", "admin"],
+            "description": "The authorization role of the user."
+        }
+      },
+      "required": ["email", "role"]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
@@ -163,7 +159,7 @@
           "schema": {
             "$ref": "#/backend/entities/Question"
           },
-          "description": "Stores question documents, associated with a specific quiz. Includes denormalized data from parent 'quiz', if required for authorization independence (e.g., quiz owner).",
+          "description": "Stores question documents, associated with a specific quiz.",
           "params": [
             {
               "name": "quizId",
@@ -191,8 +187,23 @@
             }
           ]
         }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profiles, including their authorization role.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (matches auth UID)."
+            }
+          ]
+        }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to organize quizzes, questions, and answers efficiently, focusing on a path-based ownership model for simplicity and security. Since the problem statement indicates that the answers will only live in the client, we will not persist the answers. This significantly reduces the database burden. The structure is designed for ease of querying and management, with each entity residing in its own collection.\n\nQuizzes are stored in the `/quizzes/{quizId}` collection. Questions related to a specific quiz are stored in the `/quizzes/{quizId}/questions/{questionId}` subcollection. This hierarchical structure simplifies querying for questions belonging to a particular quiz.\n\nThis design achieves Authorization Independence because authorization checks, if needed, can be performed at each level (quiz or question) independently without needing to fetch data from parent documents. For example, if access to questions needs to be restricted based on quiz ownership, the quiz owner information can be denormalized into each question document.\n\nSince the application does not persist answer data, QAPs are not applicable in this scenario. However, if answer persistence was a requirement, a subcollection `/quizzes/{quizId}/questions/{questionId}/answers/{answerId}` could be used, and authorization data (e.g., user ID) would be denormalized into the answer documents to ensure QAPs."
+    ]
   }
 }

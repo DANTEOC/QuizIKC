@@ -11,9 +11,11 @@ import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
 import { categories } from '@/lib/categories';
-import { useFirebase } from '@/firebase';
+import { useFirebase, useUser } from '@/firebase';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection } from 'firebase/firestore';
+import { collection, doc, getDoc } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { Button } from './ui/button';
 
 export function QuizContainer() {
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
@@ -21,7 +23,31 @@ export function QuizContainer() {
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
   const { toast } = useToast();
-  const { firestore, user } = useFirebase();
+  const { firestore, auth } = useFirebase();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+  const [hasPaid, setHasPaid] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    const checkUserRole = async () => {
+      if (user && firestore) {
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists() && userDoc.data().role === 'paid') {
+          setHasPaid(true);
+        } else {
+          setHasPaid(false);
+        }
+      }
+    };
+    checkUserRole();
+  }, [user, firestore]);
 
   const handleUserInfoSubmit = (data: UserInfo) => {
     setUserInfo(data);
@@ -124,6 +150,29 @@ export function QuizContainer() {
     setIsFinished(false);
     setUserInfo(null);
   };
+
+  if (isUserLoading || hasPaid === null) {
+    return <div className="flex items-center justify-center min-h-screen">Cargando...</div>;
+  }
+
+  if (hasPaid === false) {
+    return (
+        <div className="text-center p-8">
+            <Card className="w-full max-w-md mx-auto">
+                <CardHeader>
+                    <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Acceso Denegado</CardTitle>
+                    <CardDescription className="font-body text-primary">
+                        No tienes permiso para realizar este diagnóstico.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <p className="font-body">Por favor, realiza el pago para obtener acceso o contacta al administrador si crees que esto es un error.</p>
+                    <Button onClick={() => auth.signOut()}>Cerrar Sesión</Button>
+                </CardContent>
+            </Card>
+        </div>
+    );
+  }
 
   if (!userInfo) {
     return <UserInfoForm onSubmit={handleUserInfoSubmit} />;
