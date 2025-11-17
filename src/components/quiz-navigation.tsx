@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 type QuizNavigationProps = {
   onPrevious: () => void;
@@ -13,6 +14,7 @@ type QuizNavigationProps = {
   totalQuestions: number;
   answeredQuestions: { [key: number]: boolean };
   allAnswered: boolean;
+  showNext?: boolean;
 };
 
 export function QuizNavigation({
@@ -24,7 +26,10 @@ export function QuizNavigation({
   totalQuestions,
   answeredQuestions,
   allAnswered,
+  showNext = true,
 }: QuizNavigationProps) {
+  const isLastQuestion = currentIndex === totalQuestions - 1;
+
   return (
     <div className="w-full flex items-center justify-between gap-2 mt-6">
       <Button
@@ -70,29 +75,31 @@ export function QuizNavigation({
       </Popover>
 
       
-      <TooltipProvider>
-        <Tooltip delayDuration={0}>
-            <TooltipTrigger asChild>
-                <div tabIndex={0}>
-                    <Button
-                        size="lg"
-                        onClick={onFinish}
-                        disabled={!allAnswered}
-                        className={currentIndex === totalQuestions - 1 ? 'flex' : 'hidden'}
-                        aria-label="Finalizar"
-                        >
-                        Finalizar
-                        <CheckCircle className="ml-2 h-5 w-5" />
-                    </Button>
-                </div>
-            </TooltipTrigger>
-            { currentIndex === totalQuestions -1 && !allAnswered &&
-            <TooltipContent>
-                <p>Debes responder a todas las preguntas para finalizar.</p>
-            </TooltipContent>
-            }
-        </Tooltip>
-    </TooltipProvider>
+      <div className={cn("flex", { "opacity-0": !isLastQuestion })}>
+        <TooltipProvider>
+          <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                  <div tabIndex={0}>
+                      <Button
+                          size="lg"
+                          onClick={onFinish}
+                          disabled={!allAnswered}
+                          aria-label="Finalizar"
+                          >
+                          Finalizar
+                          <CheckCircle className="ml-2 h-5 w-5" />
+                      </Button>
+                  </div>
+              </TooltipTrigger>
+              { isLastQuestion && !allAnswered &&
+              <TooltipContent>
+                  <p>Debes responder a todas las preguntas para finalizar.</p>
+              </TooltipContent>
+              }
+          </Tooltip>
+      </TooltipProvider>
+      </div>
+
 
     </div>
   );

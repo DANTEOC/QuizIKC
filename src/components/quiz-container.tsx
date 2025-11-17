@@ -34,23 +34,23 @@ export function QuizContainer() {
     }, {} as {[key: number]: boolean});
   }, [answers]);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
     }
-  };
+  }, [currentQuestionIndex]);
 
-  const handleAnswer = (questionId: number, answer: number) => {
+  const handleAnswer = useCallback((questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
     
     setTimeout(() => {
       handleNext();
     }, 1000);
-  };
+  }, [handleNext]);
   
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev + 1);
+      setCurrentQuestionIndex(prev => prev - 1);
     }
   };
 
@@ -89,7 +89,7 @@ export function QuizContainer() {
             variant: "destructive",
         });
     }
-  }, [allAnswered, answers, userInfo, questions, categories, toast]);
+  }, [allAnswered, answers, userInfo, toast]);
   
   const handleRetake = () => {
     setAnswers({});
@@ -131,13 +131,14 @@ export function QuizContainer() {
 
       <QuizNavigation
         onPrevious={handlePrevious}
-        onNext={handleNext}
+        onNext={() => {}}
         onJumpTo={handleJumpTo}
         onFinish={handleFinish}
         currentIndex={currentQuestionIndex}
         totalQuestions={questions.length}
         answeredQuestions={answeredQuestionsMap}
         allAnswered={allAnswered}
+        showNext={false}
       />
     </div>
   );
