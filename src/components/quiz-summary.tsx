@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Answers, Category } from "@/lib/types";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Calendar } from "lucide-react";
+import Link from 'next/link';
 
 type QuizSummaryProps = {
   answers: Answers;
@@ -63,12 +64,24 @@ export function QuizSummary({ answers, onRetake, categories }: QuizSummaryProps)
           </Table>
         </div>
         
-        <div className="mt-8 flex justify-center">
-          <Button size="lg" onClick={onRetake}>
-            <RefreshCw className="mr-2 h-5 w-5" />
-            Volver a empezar
-          </Button>
+        <div className="mt-8 flex flex-col items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Button size="lg" variant="outline" onClick={onRetake}>
+                <RefreshCw className="mr-2 h-5 w-5" />
+                Volver a empezar
+              </Button>
+              <Link href="https://tidycal.com/javierdelagarza/cita" target="_blank" rel="noopener noreferrer">
+                <Button size="lg" className="scale-110">
+                  <Calendar className="mr-2 h-5 w-5" />
+                  Agendar mi cita con Javier de la Garza
+                </Button>
+              </Link>
+          </div>
+          <p className="text-center text-xs text-muted-foreground mt-4">
+            Estas instrucciones te llegarán a tu email para que puedas Agendar más adelante.
+          </p>
         </div>
+
       </CardContent>
     </Card>
   );
