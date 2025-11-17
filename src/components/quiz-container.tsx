@@ -17,6 +17,13 @@ export function QuizContainer() {
   const progress = useMemo(() => (answeredCount / questions.length) * 100, [answeredCount, questions.length]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount, questions.length]);
 
+  const answeredQuestionsMap = useMemo(() => {
+    return Object.keys(answers).reduce((acc, qId) => {
+      acc[Number(qId)] = true;
+      return acc;
+    }, {} as {[key: number]: boolean});
+  }, [answers]);
+
   const handleAnswer = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
     if (currentQuestionIndex < questions.length - 1) {
@@ -61,13 +68,6 @@ export function QuizContainer() {
   if (isFinished) {
     return <QuizSummary questions={questions} answers={answers} onRetake={handleRetake} />;
   }
-
-  const answeredQuestionsMap = useMemo(() => {
-    return Object.keys(answers).reduce((acc, qId) => {
-      acc[Number(qId)] = true;
-      return acc;
-    }, {} as {[key: number]: boolean});
-  }, [answers]);
 
   return (
     <div className="w-full max-w-2xl flex flex-col gap-8">
