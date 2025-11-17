@@ -23,7 +23,7 @@ export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCard
         <RadioGroup
           value={currentAnswer?.toString()}
           onValueChange={(value) => onAnswer(parseInt(value))}
-          className="flex flex-wrap justify-center gap-2 sm:gap-4 py-4"
+          className="flex flex-wrap justify-center gap-1 sm:gap-2 py-4"
           aria-label={`Puntuación para la pregunta ${question.id}`}
         >
           {answerOptions.map((option) => (
@@ -36,7 +36,7 @@ export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCard
               <Label
                 htmlFor={`q${question.id}-o${option}`}
                 className={cn(
-                  "flex h-10 w-10 sm:h-12 sm:w-12 cursor-pointer items-center justify-center rounded-full border-2 border-border text-lg font-bold transition-all",
+                  "flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-border text-base font-bold transition-all",
                   "hover:bg-accent/80",
                   currentAnswer === option
                     ? "bg-accent text-accent-foreground border-accent"
