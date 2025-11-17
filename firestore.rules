@@ -1,78 +1,48 @@
 /**
  * @file Firestore Security Rules
- * @description This ruleset enforces a public-read, owner-write model for quizzes and their questions.
+ * @description This ruleset enforces security for the quiz application.
  *
  * Data Structure:
- * - /quizzes/{quizId}: Stores quiz documents.
- * - /quizzes/{quizId}/questions/{questionId}: Stores question documents associated with a specific quiz.
+ * - /quizzes/{quizId}: Publicly readable quiz structures.
+ * - /quizzes/{quizId}/questions/{questionId}: Publicly readable questions.
+ * - /quizResults/{resultId}: Stores user quiz results.
  *
  * Key Security Decisions:
- * - Quizzes are publicly readable, but only the owner (creator) can modify or delete them.
- * - Questions inherit the same access control as their parent quiz.
- * - Relational integrity is enforced to ensure questions belong to the correct quiz.
- *
- * Denormalization for Authorization:
- * - The quiz document should contain an `ownerId` field.
- * - The question document should contain a `quizId` field matching the parent quiz.
+ * - Quiz content (/quizzes/**) is public and read-only for all users.
+ * - Quiz results (/quizResults) can only be created by an authenticated user.
+ * - A user can only read or update their own quiz results.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Allows public read access to quizzes, but restricts write access to the owner.
-     * @path /quizzes/{quizId}
-     * @allow (get, list): Any user can read quiz information.
-     * @allow (create): User with auth can create if request.resource.data.ownerId == request.auth.uid
-     * @allow (update, delete): User with auth can update or delete if isExistingOwner(resource.data.ownerId).
-     * @deny (create): User attempts to create a quiz with an ownerId that doesn't match their auth.uid.
-     * @deny (update, delete): User attempts to update or delete a quiz they don't own.
-     * @principle Enforces public read access with owner-only write access for quizzes.
-     */
-    match /quizzes/{quizId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-      function isOwner(ownerId) {
-        return isSignedIn() && request.auth.uid == ownerId;
-      }
-
-      function isExistingOwner(ownerId) {
-        return isOwner(ownerId) && resource != null;
-      }
-
-      allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.id == quizId;
-      allow update, delete: if isExistingOwner(resource.data.id);
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * @description Allows read access to questions within a quiz to everyone, but restricts write access to the owner of the quiz.
-     * @path /quizzes/{quizId}/questions/{questionId}
-     * @allow (get, list): Any user can read question information.
-     * @allow (create): User with auth can create a question if request.resource.data.quizId == quizId.
-     * @allow (update, delete): User with auth can update or delete if isExistingOwnerOfQuiz(quizId).
-     * @deny (create): User attempts to create a question for a quiz with a quizId that doesn't match the path.
-     * @deny (update, delete): User attempts to update or delete a question for a quiz they don't own.
-     * @principle Enforces public read access with owner-only write access for questions, inheriting ownership from the parent quiz.
+     * @description Public, read-only access for quizzes and their questions.
      */
-    match /quizzes/{quizId}/questions/{questionId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(ownerId) {
-        return isSignedIn() && request.auth.uid == ownerId;
-      }
-
-      function isExistingOwner(ownerId) {
-        return isOwner(ownerId) && resource != null;
-      }
-
+    match /quizzes/{quizId}/{document=**} {
       allow get, list: if true;
-      allow create: if isSignedIn() && request.resource.data.quizId == quizId && request.resource.data.id == questionId;
-      allow update, delete: if isExistingOwner(get(/databases/$(database)/documents/quizzes/$(quizId)).data.id);
+      allow create, update, delete: if false; // Read-only
+    }
+    
+    /**
+     * @description Rules for the quizResults collection.
+     * @allow (create): Any signed-in user can create a new quiz result,
+     *                  but they must set the 'userId' field to their own UID.
+     * @allow (get, list, update): Only the user who owns the result can read or update it.
+     */
+    match /quizResults/{resultId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow get, list, update: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow delete: if false; // Results cannot be deleted by clients.
     }
   }
 }

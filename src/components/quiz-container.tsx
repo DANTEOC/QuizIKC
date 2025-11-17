@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { questions } from '@/lib/questions';
-import type { Answers, UserInfo } from '@/lib/types';
+import type { Answers, UserInfo, QuizResult, CategoryScore } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
@@ -11,6 +11,9 @@ import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
 import { categories } from '@/lib/categories';
+import { useFirebase } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
 
 export function QuizContainer() {
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
@@ -18,6 +21,7 @@ export function QuizContainer() {
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
   const { toast } = useToast();
+  const { firestore, user } = useFirebase();
 
   const handleUserInfoSubmit = (data: UserInfo) => {
     setUserInfo(data);
@@ -61,24 +65,47 @@ export function QuizContainer() {
   };
   
   const handleFinish = useCallback(async () => {
-    if (allAnswered && userInfo) {
+    if (allAnswered && userInfo && user && firestore) {
       setIsFinished(true);
+
+      const categoryScores: CategoryScore[] = categories.map(category => {
+        const score = category.questions.reduce((sum, qId) => {
+          return sum + (answers[qId] || 0);
+        }, 0);
+        return { name: category.name, score };
+      });
+      const totalScore = categoryScores.reduce((sum, item) => sum + item.score, 0);
+      
+      const quizResult: Omit<QuizResult, 'id'> = {
+        userId: user.uid,
+        userInfo,
+        answers,
+        categoryScores,
+        totalScore,
+        createdAt: new Date(),
+      };
+
       try {
+        const resultsCollection = collection(firestore, 'quizResults');
+        addDocumentNonBlocking(resultsCollection, quizResult);
+
         await sendResults({
           userInfo,
           answers,
           questions,
           categories
         });
+
         toast({
-          title: "Resultados enviados",
-          description: "Hemos enviado tus resultados por correo electrónico.",
+          title: "Resultados guardados y enviados",
+          description: "Hemos guardado y enviado tus resultados por correo electrónico.",
         });
+
       } catch (error) {
-        console.error("Failed to send results:", error);
+        console.error("Failed to save or send results:", error);
         toast({
           title: "Error",
-          description: "No se pudieron enviar los resultados. Inténtalo de nuevo.",
+          description: "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
           variant: "destructive",
         });
       }
@@ -89,7 +116,7 @@ export function QuizContainer() {
             variant: "destructive",
         });
     }
-  }, [allAnswered, answers, userInfo, toast]);
+  }, [allAnswered, answers, userInfo, toast, firestore, user]);
   
   const handleRetake = () => {
     setAnswers({});

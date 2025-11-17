@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
+import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
   title: 'Diagnóstico de Coherencia',
@@ -20,13 +21,15 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Lato:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased flex flex-col min-h-screen">
-        <main className="flex-grow">
-          {children}
-        </main>
-        <Toaster />
-        <footer className="text-center p-4 mt-auto text-xs text-muted-foreground">
-          © 2025 Brújula Kairológica. Todos los derechos reservados.
-        </footer>
+        <FirebaseClientProvider>
+          <main className="flex-grow">
+            {children}
+          </main>
+          <Toaster />
+          <footer className="text-center p-4 mt-auto text-xs text-muted-foreground">
+            © 2025 Brújula Kairológica. Todos los derechos reservados.
+          </footer>
+        </FirebaseClientProvider>
       </body>
     </html>
   );

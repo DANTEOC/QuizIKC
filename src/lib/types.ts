@@ -18,3 +18,18 @@ export type Category = {
   name: string;
   questions: number[];
 };
+
+export type CategoryScore = {
+  name: string;
+  score: number;
+};
+
+export type QuizResult = {
+  id?: string;
+  userId: string;
+  userInfo: UserInfo;
+  answers: Answers;
+  categoryScores: CategoryScore[];
+  totalScore: number;
+  createdAt: Date;
+};

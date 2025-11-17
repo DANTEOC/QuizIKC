@@ -77,6 +77,59 @@
         "questionId",
         "value"
       ]
+    },
+    "QuizResult": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Quiz Result",
+      "description": "Stores the complete results of a single quiz session for a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who took the quiz."
+        },
+        "userInfo": {
+          "type": "object",
+          "properties": {
+            "firstName": { "type": "string" },
+            "lastName": { "type": "string" },
+            "whatsapp": { "type": "string" },
+            "email": { "type": "string" }
+          },
+          "required": ["firstName", "lastName", "email"]
+        },
+        "answers": {
+          "type": "object",
+          "description": "A map of question IDs to the user's answers.",
+          "additionalProperties": { "type": "number" }
+        },
+        "categoryScores": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "score": { "type": "number" }
+            },
+            "required": ["name", "score"]
+          }
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "userInfo",
+        "answers",
+        "categoryScores",
+        "totalScore",
+        "createdAt"
+      ]
     }
   },
   "auth": {
@@ -119,6 +172,22 @@
             {
               "name": "questionId",
               "description": "The unique identifier for the question."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/quizResults/{resultId}",
+        "definition": {
+          "entityName": "QuizResult",
+          "schema": {
+            "$ref": "#/backend/entities/QuizResult"
+          },
+          "description": "Stores the results of each quiz taken by a user.",
+          "params": [
+            {
+              "name": "resultId",
+              "description": "The unique identifier for the quiz result."
             }
           ]
         }
