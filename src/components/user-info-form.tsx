@@ -119,7 +119,7 @@ export function UserInfoForm({ onSubmit }: UserInfoFormProps) {
               )}
             />
             <Button type="submit" size="lg" className="w-full">
-              Comenzar Quiz
+              Comenzar Diagnostico Kairológico
             </Button>
           </form>
         </Form>
