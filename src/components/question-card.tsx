@@ -7,20 +7,16 @@ import { cn } from "@/lib/utils";
 type QuestionCardProps = {
   question: Question;
   currentAnswer?: number;
-  onAnswer: (answer: number) => void;
-  onNext: () => void;
+  onAnswerSelect: (answer: number) => void;
   totalQuestions: number;
 };
 
-export function QuestionCard({ question, currentAnswer, onAnswer, onNext, totalQuestions }: QuestionCardProps) {
+export function QuestionCard({ question, currentAnswer, onAnswerSelect, totalQuestions }: QuestionCardProps) {
   const answerOptions = Array.from({ length: 10 }, (_, i) => i + 1);
 
   const handleSelect = (value: string) => {
     const answer = parseInt(value);
-    onAnswer(answer);
-    setTimeout(() => {
-        onNext();
-    }, 150);
+    onAnswerSelect(answer);
   };
 
   return (

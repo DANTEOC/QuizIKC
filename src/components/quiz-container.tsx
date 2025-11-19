@@ -43,6 +43,7 @@ export function QuizContainer() {
         if (userDoc.exists()) {
           setUserProfile(userDoc.data() as UserProfile);
         } else {
+          // This case should ideally not happen if profile is created on signup
           setUserProfile({ email: user.email!, role: 'user' });
         }
         setIsProfileLoading(false);
@@ -80,14 +81,15 @@ export function QuizContainer() {
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
-  const handleAnswer = (questionId: number, answer: number) => {
-    setAnswers(prev => ({ ...prev, [questionId]: answer }));
-  };
-  
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     if (currentQuestionIndex < questions.length - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
     }
+  }, [currentQuestionIndex]);
+
+  const handleAnswerSelect = (questionId: number, answer: number) => {
+    setAnswers(prev => ({ ...prev, [questionId]: answer }));
+    handleNext();
   };
 
   const handlePrevious = () => {
@@ -206,8 +208,7 @@ export function QuizContainer() {
         key={currentQuestion.id}
         question={currentQuestion}
         currentAnswer={answers[currentQuestion.id]}
-        onAnswer={(answer) => handleAnswer(currentQuestion.id, answer)}
-        onNext={handleNext}
+        onAnswerSelect={(answer) => handleAnswerSelect(currentQuestion.id, answer)}
         totalQuestions={questions.length}
       />
 
