@@ -82,22 +82,14 @@ export function QuizContainer() {
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
-  const handleNext = useCallback(() => {
+  const handleAnswer = useCallback((questionId: number, answer: number) => {
+    setAnswers(prev => ({ ...prev, [questionId]: answer }));
     if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
+        setTimeout(() => {
+            setCurrentQuestionIndex(prev => prev + 1);
+        }, 150); // A small delay for UI feedback
     }
   }, [currentQuestionIndex]);
-
-  const handleAnswer = useCallback((questionId: number, answer: number) => {
-    // 1. Set the answer state immediately.
-    setAnswers(prev => ({ ...prev, [questionId]: answer }));
-
-    // 2. Unconditionally trigger navigation after a short delay for UI feedback.
-    // This ensures that even re-selecting the same answer triggers the advance.
-    setTimeout(() => {
-      handleNext();
-    }, 200); 
-  }, [handleNext]);
   
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
@@ -181,8 +173,8 @@ export function QuizContainer() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <p className="font-body">Al completar el pago, tu cuenta se actualizará automáticamente y podrás comenzar.</p>
-                    <Button onClick={handleSimulatePayment} disabled={isUpgrading} className="bg-[#0070BA] hover:bg-[#005ea6] text-white font-bold py-2 px-4 rounded-lg shadow-md w-full">
-                      {isUpgrading ? 'Procesando Pago...' : 'Pagar con PayPal (Simulación)'}
+                    <Button onClick={handleSimulatePayment} disabled={isUpgrading} className="w-full bg-[#0070BA] hover:bg-[#005ea6] text-white font-bold py-3 px-4 rounded-lg shadow-md text-lg">
+                        {isUpgrading ? 'Procesando Pago...' : 'Pagar con PayPal (Simulación)'}
                     </Button>
                     <Button variant="outline" onClick={() => auth.signOut()}>Cerrar Sesión</Button>
                 </CardContent>
