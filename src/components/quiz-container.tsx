@@ -43,6 +43,8 @@ export function QuizContainer() {
         if (userDoc.exists()) {
           setUserProfile(userDoc.data() as UserProfile);
         } else {
+          // This case might happen if user record creation failed after auth creation
+          // For now, we assume a 'user' role if the doc is missing.
           setUserProfile({ email: user.email!, role: 'user' });
         }
         setIsProfileLoading(false);
@@ -59,7 +61,7 @@ export function QuizContainer() {
     const userDocRef = doc(firestore, 'users', user.uid);
     try {
         await updateDoc(userDocRef, { role: 'paid' });
-        setUserProfile(prev => prev ? { ...prev, role: 'paid' } : null);
+        setUserProfile(prev => prev ? { ...prev, role: 'paid' } : { email: user.email!, role: 'paid'});
         toast({
             title: '¡Pago Exitoso!',
             description: 'Tu cuenta ha sido actualizada. Ahora tienes acceso al diagnóstico.',
@@ -87,11 +89,15 @@ export function QuizContainer() {
   }, [currentQuestionIndex]);
 
   const handleAnswer = useCallback((questionId: number, answer: number) => {
-    setAnswers(prev => ({ ...prev, [questionId]: answer }));
+    // Only update state if the answer is different to avoid unnecessary re-renders
+    if (answers[questionId] !== answer) {
+      setAnswers(prev => ({ ...prev, [questionId]: answer }));
+    }
+    // Always trigger the navigation to next question
     setTimeout(() => {
       handleNext();
     }, 200); 
-  }, [handleNext]);
+  }, [answers, handleNext]);
   
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
@@ -133,7 +139,7 @@ export function QuizContainer() {
 
         toast({
           title: "Resultados guardados y enviados",
-          description: "Hemos guardado tus resultados por correo electrónico.",
+          description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
         });
 
       } catch (error) {
@@ -202,9 +208,8 @@ export function QuizContainer() {
 
       <QuizProgress
         progress={progress}
-        answeredCount={answeredCount}
-        totalQuestions={questions.length}
         currentQuestionNumber={currentQuestionIndex + 1}
+        totalQuestions={questions.length}
       />
 
       <QuestionCard
