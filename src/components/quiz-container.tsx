@@ -43,7 +43,6 @@ export function QuizContainer() {
         if (userDoc.exists()) {
           setUserProfile(userDoc.data() as UserProfile);
         } else {
-          // This case might happen if the doc creation failed after registration
           setUserProfile({ email: user.email!, role: 'user' });
         }
         setIsProfileLoading(false);
@@ -60,7 +59,6 @@ export function QuizContainer() {
     const userDocRef = doc(firestore, 'users', user.uid);
     try {
         await updateDoc(userDocRef, { role: 'paid' });
-        // Optimistically update the local state
         setUserProfile(prev => prev ? { ...prev, role: 'paid' } : null);
         toast({
             title: '¡Pago Exitoso!',
@@ -79,15 +77,8 @@ export function QuizContainer() {
   };
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
-  const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex, questions.length]);
-  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount, questions.length]);
-
-  const answeredQuestionsMap = useMemo(() => {
-    return Object.keys(answers).reduce((acc, qId) => {
-      acc[Number(qId)] = true;
-      return acc;
-    }, {} as {[key: number]: boolean});
-  }, [answers]);
+  const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
+  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
   const handleNext = useCallback(() => {
     if (currentQuestionIndex < questions.length - 1) {
@@ -96,26 +87,15 @@ export function QuizContainer() {
   }, [currentQuestionIndex]);
 
   const handleAnswer = useCallback((questionId: number, answer: number) => {
-    const isSameAnswer = answers[questionId] === answer;
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    
-    // Only advance if it's not the same answer being re-selected,
-    // or to keep the flow moving, we can always advance.
-    // Let's always advance for a better UX.
     setTimeout(() => {
       handleNext();
-    }, 500); // Reduced delay for a snappier feel
-  }, [handleNext, answers]);
+    }, 200); 
+  }, [handleNext]);
   
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex(prev => prev - 1);
-    }
-  };
-
-  const handleJumpTo = (index: number) => {
-    if(index >= 0 && index < questions.length) {
-      setCurrentQuestionIndex(index);
     }
   };
   
@@ -153,7 +133,7 @@ export function QuizContainer() {
 
         toast({
           title: "Resultados guardados y enviados",
-          description: "Hemos guardado y enviado tus resultados por correo electrónico.",
+          description: "Hemos guardado tus resultados por correo electrónico.",
         });
 
       } catch (error) {
