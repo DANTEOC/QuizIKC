@@ -15,7 +15,6 @@ import {
   interface ResultsEmailProps {
     name: string;
     totalScore: number;
-    categoryScores: { name: string; score: number }[];
     questionsAndAnswers: { text: string; answer: number | string }[];
     forAdmin: boolean;
     userInfo?: {
@@ -29,7 +28,6 @@ import {
   export const ResultsEmail = ({
     name,
     totalScore,
-    categoryScores,
     questionsAndAnswers,
     forAdmin,
     userInfo,
@@ -53,23 +51,6 @@ import {
           <Section style={summarySection}>
             <Heading as="h2" style={subheading}>Resumen de Puntuación</Heading>
             <Text style={scoreText}>Puntuación Final: <strong>{totalScore}</strong></Text>
-            
-            <table style={table} cellPadding="0" cellSpacing="0">
-              <thead>
-                <tr>
-                  <th style={tableHeader}>Categoría</th>
-                  <th style={tableHeaderScore}>Puntuación</th>
-                </tr>
-              </thead>
-              <tbody>
-                {categoryScores.map((cat, index) => (
-                  <tr key={cat.name} style={index % 2 === 0 ? tableRowEven : tableRowOdd}>
-                    <td style={tableCell}>{cat.name}</td>
-                    <td style={tableCellScore}>{cat.score}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </Section>
 
           {!forAdmin && (
@@ -170,46 +151,7 @@ import {
     fontWeight: 'bold' as const,
     color: '#454545',
   };
-
-  const table = {
-    width: '100%',
-    borderCollapse: 'collapse' as const,
-    marginTop: '20px',
-  };
-
-  const tableHeader = {
-    padding: '8px',
-    borderBottom: '1px solid #ddd',
-    textAlign: 'left' as const,
-    fontFamily: "'Lato', sans-serif",
-    color: '#454545',
-  };
-
-  const tableHeaderScore = {
-    ...tableHeader,
-    textAlign: 'right' as const,
-  };
   
-  const tableRowEven = {
-    backgroundColor: '#f9f9f9',
-  };
-
-  const tableRowOdd = {
-    backgroundColor: '#ffffff',
-  };
-
-  const tableCell = {
-    padding: '8px',
-    fontFamily: "'Lato', sans-serif",
-    fontSize: '14px',
-  };
-  
-  const tableCellScore = {
-    ...tableCell,
-    textAlign: 'right' as const,
-    fontWeight: 'bold' as const,
-  };
-
   const userInfoText = {
     ...paragraph,
     margin: '4px 0',
@@ -256,4 +198,3 @@ import {
     lineHeight: '16px',
     textAlign: 'center' as const,
   };
-  

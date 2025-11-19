@@ -1,33 +1,14 @@
-import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Answers, Category } from "@/lib/types";
 import { RefreshCw, Calendar } from "lucide-react";
 import Link from 'next/link';
 
 type QuizSummaryProps = {
-  answers: Answers;
+  totalScore: number;
   onRetake: () => void;
-  categories: Category[];
 };
 
-export function QuizSummary({ answers, onRetake, categories }: QuizSummaryProps) {
-
-  const categoryScores = useMemo(() => {
-    return categories.map(category => {
-      const score = category.questions.reduce((sum, qId) => {
-        return sum + (answers[qId] || 0);
-      }, 0);
-      return { name: category.name, score };
-    });
-  }, [answers, categories]);
-
-  const totalScore = useMemo(() =>
-    categoryScores.reduce((sum, item) => sum + item.score, 0),
-    [categoryScores]
-  );
-
+export function QuizSummary({ totalScore, onRetake }: QuizSummaryProps) {
   return (
     <Card className="w-full max-w-2xl animate-in fade-in-50 duration-500">
       <CardHeader className="text-center">
@@ -42,26 +23,6 @@ export function QuizSummary({ answers, onRetake, categories }: QuizSummaryProps)
               {totalScore}
             </div>
           </div>
-        </div>
-
-        <div>
-          <h3 className="text-center font-headline text-xl text-primary mb-4">Resultados por Categoría</h3>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="font-headline text-primary">Categoría</TableHead>
-                <TableHead className="text-right font-headline text-primary">Puntuación</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {categoryScores.map((item) => (
-                <TableRow key={item.name}>
-                  <TableCell className="font-medium font-body">{item.name}</TableCell>
-                  <TableCell className="text-right font-body font-bold">{item.score}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
         </div>
         
         <div className="mt-8 flex flex-col items-center gap-4">

@@ -3,15 +3,14 @@
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { questions } from '@/lib/questions';
-import type { Answers, UserInfo, QuizResult, CategoryScore, UserProfile } from '@/lib/types';
+import type { Answers, UserInfo, QuizResult, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
-import { categories } from '@/lib/categories';
-import { useFirebase, useUser, addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useFirebase, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from './ui/button';
@@ -126,20 +125,13 @@ export function QuizContainer() {
         whatsapp: userProfile.whatsapp || '',
         email: userProfile.email,
       };
-
-      const categoryScores: CategoryScore[] = categories.map(category => {
-        const score = category.questions.reduce((sum, qId) => {
-          return sum + (answers[qId] || 0);
-        }, 0);
-        return { name: category.name, score };
-      });
-      const totalScore = categoryScores.reduce((sum, item) => sum + item.score, 0);
+      
+      const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
       
       const quizResult: Omit<QuizResult, 'id'> = {
         userId: user.uid,
         userInfo,
         answers,
-        categoryScores,
         totalScore,
         createdAt: new Date(),
       };
@@ -152,7 +144,7 @@ export function QuizContainer() {
           userInfo,
           answers,
           questions,
-          categories
+          totalScore
         });
 
         toast({
@@ -175,7 +167,7 @@ export function QuizContainer() {
             variant: "destructive",
         });
     }
-  }, [allAnswered, answers, userProfile, toast, firestore, user, questions, categories]);
+  }, [allAnswered, answers, userProfile, toast, firestore, user]);
   
   const handleRetake = () => {
     setAnswers({});
@@ -199,8 +191,8 @@ export function QuizContainer() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <p className="font-body">Al completar el pago, tu cuenta se actualizará automáticamente y podrás comenzar.</p>
-                    <Button onClick={handleSimulatePayment} disabled={isUpgrading}>
-                      {isUpgrading ? 'Procesando Pago...' : 'Realizar Pago (Simulación)'}
+                    <Button onClick={handleSimulatePayment} disabled={isUpgrading} className="bg-[#0070BA] hover:bg-[#005ea6] text-white font-bold py-2 px-4 rounded-lg shadow-md w-full">
+                      {isUpgrading ? 'Procesando Pago...' : 'Pagar con PayPal (Simulación)'}
                     </Button>
                     <Button variant="outline" onClick={() => auth.signOut()}>Cerrar Sesión</Button>
                 </CardContent>
@@ -212,13 +204,14 @@ export function QuizContainer() {
   const currentQuestion = questions[currentQuestionIndex];
 
   if (isFinished) {
-    return <QuizSummary answers={answers} onRetake={handleRetake} categories={categories} />;
+    const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
+    return <QuizSummary totalScore={totalScore} onRetake={handleRetake} />;
   }
 
   return (
     <div className="w-full max-w-2xl flex flex-col gap-8">
       <div className="text-center">
-        <h1 className="font-headline text-4xl font-semibold tracking-tight italic" style={{color: '#C9A15F', fontSize: '36px'}}>Diagnóstico de Coherencia</h1>
+        <h1 className="font-headline text-4xl font-semibold tracking-tight italic" style={{color: '#C9A15F', fontSize: '36px'}}>Índice Kairológico de Coherencia</h1>
         <p className="mt-2 text-lg text-primary italic font-headline">Responde cada pregunta con un valor del 1 al 10.</p>
         <p className="mt-1 text-sm text-primary italic font-headline">1 = Totalmente en desacuerdo y 10 = Totalmente de acuerdo</p>
       </div>
@@ -234,18 +227,15 @@ export function QuizContainer() {
         question={currentQuestion}
         currentAnswer={answers[currentQuestion.id]}
         onAnswer={(answer) => handleAnswer(currentQuestion.id, answer)}
+        totalQuestions={questions.length}
       />
 
       <QuizNavigation
         onPrevious={handlePrevious}
-        onNext={() => {}}
-        onJumpTo={handleJumpTo}
         onFinish={handleFinish}
         currentIndex={currentQuestionIndex}
         totalQuestions={questions.length}
-        answeredQuestions={answeredQuestionsMap}
         allAnswered={allAnswered}
-        showNext={false}
       />
     </div>
   );

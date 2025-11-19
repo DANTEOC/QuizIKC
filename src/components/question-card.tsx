@@ -8,15 +8,16 @@ type QuestionCardProps = {
   question: Question;
   currentAnswer?: number;
   onAnswer: (answer: number) => void;
+  totalQuestions: number;
 };
 
-export function QuestionCard({ question, currentAnswer, onAnswer }: QuestionCardProps) {
+export function QuestionCard({ question, currentAnswer, onAnswer, totalQuestions }: QuestionCardProps) {
   const answerOptions = Array.from({ length: 10 }, (_, i) => i + 1);
 
   return (
     <Card className="w-full animate-in fade-in-50 duration-500">
       <CardHeader>
-        <CardDescription className="font-headline italic text-primary">Pregunta {question.id} de 72</CardDescription>
+        <CardDescription className="font-headline italic text-primary">Pregunta {question.id} de {totalQuestions}</CardDescription>
         <CardTitle className="font-headline text-12pt leading-snug">{question.text}</CardTitle>
       </CardHeader>
       <CardContent>

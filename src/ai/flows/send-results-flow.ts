@@ -2,23 +2,23 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { UserInfo, Answers, Question, Category } from '@/lib/types';
+import { UserInfo, Answers, Question } from '@/lib/types';
 import { render } from '@react-email/render';
 import { ResultsEmail } from '@/emails/results-email';
 import { Resend } from 'resend';
 
 const SendResultsInputSchema = z.object({
-  userInfo: z.any(), // Using any for complex nested types not easily representable in Zod for this context.
+  userInfo: z.any(),
   answers: z.any(),
   questions: z.any(),
-  categories: z.any(),
+  totalScore: z.number(),
 });
 
 type SendResultsInput = {
   userInfo: UserInfo;
   answers: Answers;
   questions: Question[];
-  categories: Category[];
+  totalScore: number;
 };
 
 export async function sendResults(input: SendResultsInput): Promise<void> {
@@ -32,16 +32,7 @@ const sendResultsFlow = ai.defineFlow(
     outputSchema: z.void(),
   },
   async (input) => {
-    const { userInfo, answers, questions, categories } = input as SendResultsInput;
-
-    const categoryScores = categories.map(category => {
-        const score = category.questions.reduce((sum, qId) => {
-          return sum + (answers[qId] || 0);
-        }, 0);
-        return { name: category.name, score };
-      });
-  
-    const totalScore = categoryScores.reduce((sum, item) => sum + item.score, 0);
+    const { userInfo, answers, questions, totalScore } = input as SendResultsInput;
 
     const questionsAndAnswers = questions.map(q => ({
         text: q.text,
@@ -77,7 +68,6 @@ const sendResultsFlow = ai.defineFlow(
       ResultsEmail({
         name: `${userInfo.firstName} ${userInfo.lastName}`,
         totalScore,
-        categoryScores,
         questionsAndAnswers,
         forAdmin: true,
         userInfo
@@ -95,7 +85,6 @@ const sendResultsFlow = ai.defineFlow(
         ResultsEmail({
           name: userInfo.firstName,
           totalScore,
-          categoryScores,
           questionsAndAnswers: [], // Don't send detailed answers to the user
           forAdmin: false
         })

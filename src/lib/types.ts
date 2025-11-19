@@ -30,7 +30,6 @@ export type QuizResult = {
   userId: string;
   userInfo: UserInfo;
   answers: Answers;
-  categoryScores: CategoryScore[];
   totalScore: number;
   createdAt: Date;
 };

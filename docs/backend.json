@@ -79,17 +79,6 @@
           "description": "A map of question IDs to the user's answers.",
           "additionalProperties": { "type": "number" }
         },
-        "categoryScores": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "score": { "type": "number" }
-            },
-            "required": ["name", "score"]
-          }
-        },
         "totalScore": {
           "type": "number"
         },
@@ -102,7 +91,6 @@
         "userId",
         "userInfo",
         "answers",
-        "categoryScores",
         "totalScore",
         "createdAt"
       ]
