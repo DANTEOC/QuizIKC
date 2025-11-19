@@ -43,8 +43,6 @@ export function QuizContainer() {
         if (userDoc.exists()) {
           setUserProfile(userDoc.data() as UserProfile);
         } else {
-          // This case might happen if user record creation failed after auth creation
-          // For now, we assume a 'user' role if the doc is missing.
           setUserProfile({ email: user.email!, role: 'user' });
         }
         setIsProfileLoading(false);
@@ -82,15 +80,16 @@ export function QuizContainer() {
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
-  const handleAnswer = useCallback((questionId: number, answer: number) => {
+  const handleAnswer = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    if (currentQuestionIndex < questions.length - 1) {
-        setTimeout(() => {
-            setCurrentQuestionIndex(prev => prev + 1);
-        }, 150); // A small delay for UI feedback
-    }
-  }, [currentQuestionIndex]);
+  };
   
+  const handleNext = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+        setCurrentQuestionIndex(prev => prev + 1);
+    }
+  };
+
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex(prev => prev - 1);
@@ -208,6 +207,7 @@ export function QuizContainer() {
         question={currentQuestion}
         currentAnswer={answers[currentQuestion.id]}
         onAnswer={(answer) => handleAnswer(currentQuestion.id, answer)}
+        onNext={handleNext}
         totalQuestions={questions.length}
       />
 

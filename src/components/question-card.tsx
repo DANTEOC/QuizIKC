@@ -8,11 +8,20 @@ type QuestionCardProps = {
   question: Question;
   currentAnswer?: number;
   onAnswer: (answer: number) => void;
+  onNext: () => void;
   totalQuestions: number;
 };
 
-export function QuestionCard({ question, currentAnswer, onAnswer, totalQuestions }: QuestionCardProps) {
+export function QuestionCard({ question, currentAnswer, onAnswer, onNext, totalQuestions }: QuestionCardProps) {
   const answerOptions = Array.from({ length: 10 }, (_, i) => i + 1);
+
+  const handleSelect = (value: string) => {
+    const answer = parseInt(value);
+    onAnswer(answer);
+    setTimeout(() => {
+        onNext();
+    }, 150);
+  };
 
   return (
     <Card className="w-full animate-in fade-in-50 duration-500">
@@ -25,7 +34,7 @@ export function QuestionCard({ question, currentAnswer, onAnswer, totalQuestions
           <span className="text-xs text-muted-foreground text-center flex-shrink-0">Totalmente en<br/>desacuerdo</span>
           <RadioGroup
             value={currentAnswer?.toString()}
-            onValueChange={(value) => onAnswer(parseInt(value))}
+            onValueChange={handleSelect}
             className="flex flex-nowrap justify-center gap-1 sm:gap-2"
             aria-label={`Puntuación para la pregunta ${question.id}`}
           >
