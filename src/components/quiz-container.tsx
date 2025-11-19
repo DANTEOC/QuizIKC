@@ -89,10 +89,11 @@ export function QuizContainer() {
   }, [currentQuestionIndex]);
 
   const handleAnswer = useCallback((questionId: number, answer: number) => {
-    // We must set the state to ensure the component re-renders and the UI is updated with the selection.
+    // 1. Set the answer state immediately.
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    
-    // Always trigger the navigation to the next question after a brief delay for UI feedback.
+
+    // 2. Unconditionally trigger navigation after a short delay for UI feedback.
+    // This ensures that even re-selecting the same answer triggers the advance.
     setTimeout(() => {
       handleNext();
     }, 200); 
