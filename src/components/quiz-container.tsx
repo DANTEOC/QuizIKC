@@ -79,7 +79,7 @@ export function QuizContainer() {
   };
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
-  const progress = useMemo(() => (answeredCount / questions.length) * 100, [answeredCount, questions.length]);
+  const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex, questions.length]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount, questions.length]);
 
   const answeredQuestionsMap = useMemo(() => {
@@ -96,12 +96,16 @@ export function QuizContainer() {
   }, [currentQuestionIndex]);
 
   const handleAnswer = useCallback((questionId: number, answer: number) => {
+    const isSameAnswer = answers[questionId] === answer;
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
     
+    // Only advance if it's not the same answer being re-selected,
+    // or to keep the flow moving, we can always advance.
+    // Let's always advance for a better UX.
     setTimeout(() => {
       handleNext();
-    }, 1000);
-  }, [handleNext]);
+    }, 500); // Reduced delay for a snappier feel
+  }, [handleNext, answers]);
   
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
@@ -220,6 +224,7 @@ export function QuizContainer() {
         progress={progress}
         answeredCount={answeredCount}
         totalQuestions={questions.length}
+        currentQuestionNumber={currentQuestionIndex + 1}
       />
 
       <QuestionCard

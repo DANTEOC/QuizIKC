@@ -4,13 +4,14 @@ type QuizProgressProps = {
   progress: number;
   answeredCount: number;
   totalQuestions: number;
+  currentQuestionNumber: number;
 };
 
-export function QuizProgress({ progress, answeredCount, totalQuestions }: QuizProgressProps) {
+export function QuizProgress({ progress, answeredCount, totalQuestions, currentQuestionNumber }: QuizProgressProps) {
   return (
     <div className="w-full space-y-2">
       <div className="flex justify-between items-center text-sm font-medium text-primary">
-        <p>Progreso</p>
+        <p>Pregunta {currentQuestionNumber} de {totalQuestions}</p>
         <p className="font-body">{answeredCount} de {totalQuestions} respondidas</p>
       </div>
       <Progress value={progress} className="w-full h-3 bg-primary/20" />
