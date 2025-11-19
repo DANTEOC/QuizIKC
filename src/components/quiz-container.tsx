@@ -89,15 +89,14 @@ export function QuizContainer() {
   }, [currentQuestionIndex]);
 
   const handleAnswer = useCallback((questionId: number, answer: number) => {
-    // Only update state if the answer is different to avoid unnecessary re-renders
-    if (answers[questionId] !== answer) {
-      setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    }
-    // Always trigger the navigation to next question
+    // We must set the state to ensure the component re-renders and the UI is updated with the selection.
+    setAnswers(prev => ({ ...prev, [questionId]: answer }));
+    
+    // Always trigger the navigation to the next question after a brief delay for UI feedback.
     setTimeout(() => {
       handleNext();
     }, 200); 
-  }, [answers, handleNext]);
+  }, [handleNext]);
   
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
@@ -207,7 +206,6 @@ export function QuizContainer() {
       </div>
 
       <QuizProgress
-        progress={progress}
         currentQuestionNumber={currentQuestionIndex + 1}
         totalQuestions={questions.length}
       />
