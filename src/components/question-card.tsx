@@ -29,6 +29,7 @@ export function QuestionCard({ question, currentAnswer, onAnswerSelect, totalQue
         <div className="flex items-center justify-center gap-2 sm:gap-4 py-4">
           <span className="text-xs text-muted-foreground text-center flex-shrink-0">Totalmente en<br/>desacuerdo</span>
           <RadioGroup
+            key={question.id} // This is the fix. It forces remount on question change.
             value={currentAnswer?.toString()}
             onValueChange={handleSelect}
             className="flex flex-nowrap justify-center gap-1 sm:gap-2"
