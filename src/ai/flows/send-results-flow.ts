@@ -78,7 +78,7 @@ const sendResultsFlow = ai.defineFlow(
     );
 
     await sendEmailTool({
-        to: 'info@javierdelagarza.com',
+        to: 'Jdelagarza@aeter.academy',
         from: 'Resultados del Quiz <onboarding@resend.dev>',
         subject: `Nuevos resultados del quiz de: ${userInfo.nombre}`,
         html: adminEmailHtml,
