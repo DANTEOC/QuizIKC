@@ -11,7 +11,7 @@ import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
 import { useFirebase } from '@/firebase';
-import { collection, query, where, getDocs, doc, writeBatch } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, writeBatch, DocumentReference } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export function QuizContainer() {
@@ -72,7 +72,6 @@ export function QuizContainer() {
     }
     
     setIsLoading(true);
-    setIsFinished(true);
 
     try {
       const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
@@ -82,7 +81,7 @@ export function QuizContainer() {
       const q = query(usersRef, where('email', '==', userInfo.email));
       const querySnapshot = await getDocs(q);
       
-      let userDocRef;
+      let userDocRef: DocumentReference;
       const batch = writeBatch(firestore);
 
       if (querySnapshot.empty) {
@@ -96,7 +95,7 @@ export function QuizContainer() {
         batch.set(userDocRef, newUserProfile);
       } else {
         // Update existing user
-        userDocRef = querySnapshot.docs[0].ref;
+        userDocRef = querySnapshot.docs[0].ref; // Correctly get the reference
         const userData = querySnapshot.docs[0].data() as UserProfile;
         const newAttemptCount = (userData.quizAttempts || 0) + 1;
         batch.update(userDocRef, { quizAttempts: newAttemptCount });
@@ -117,6 +116,8 @@ export function QuizContainer() {
 
       // 3. Commit batch
       await batch.commit();
+
+      setIsFinished(true); // Move UI state change after successful DB write
 
       // 4. Send email
       await sendResults({
