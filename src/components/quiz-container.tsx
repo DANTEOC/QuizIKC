@@ -89,7 +89,10 @@ export function QuizContainer() {
 
   const handleAnswerSelect = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    handleNext();
+    // Use a short delay to allow the user to see their selection before advancing
+    setTimeout(() => {
+      handleNext();
+    }, 150);
   };
 
   const handlePrevious = () => {
@@ -208,7 +211,7 @@ export function QuizContainer() {
         key={currentQuestion.id}
         question={currentQuestion}
         currentAnswer={answers[currentQuestion.id]}
-        onAnswerSelect={(answer) => handleAnswerSelect(currentQuestion.id, answer)}
+        onAnswerSelect={handleAnswerSelect}
         totalQuestions={questions.length}
       />
 
