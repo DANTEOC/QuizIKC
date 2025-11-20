@@ -21,10 +21,6 @@ type SendResultsInput = {
   totalScore: number;
 };
 
-export async function sendResults(input: SendResultsInput): Promise<void> {
-  await sendResultsFlow(input);
-}
-
 const sendEmailTool = ai.defineTool(
     {
       name: 'sendEmail',
@@ -53,6 +49,10 @@ const sendEmailTool = ai.defineTool(
     }
 );
 
+export async function sendResults(input: SendResultsInput): Promise<void> {
+  await sendResultsFlow(input);
+}
+
 const sendResultsFlow = ai.defineFlow(
   {
     name: 'sendResultsFlow',
@@ -78,7 +78,7 @@ const sendResultsFlow = ai.defineFlow(
     );
 
     await sendEmailTool({
-        to: 'diagnostico@javierdelagarza.com',
+        to: 'info@javierdelagarza.com',
         from: 'Resultados del Quiz <onboarding@resend.dev>',
         subject: `Nuevos resultados del quiz de: ${userInfo.nombre}`,
         html: adminEmailHtml,

@@ -22,6 +22,9 @@ export function QuizNavigation({
 }: QuizNavigationProps) {
   const isLastQuestion = currentIndex === totalQuestions - 1;
 
+  // The finish button is only visible when on the last question AND all questions have been answered.
+  const showFinishButton = isLastQuestion && allAnswered;
+
   return (
     <div className="w-full flex items-center justify-between gap-2 mt-6">
       <Button
@@ -35,7 +38,8 @@ export function QuizNavigation({
         Anterior
       </Button>
 
-      <div className={cn("flex", { "opacity-0 invisible": !isLastQuestion })}>
+      {/* This div and its content will only be rendered if showFinishButton is true */}
+      <div className={cn("flex", { "opacity-0 invisible": !showFinishButton })}>
         <TooltipProvider>
           <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
@@ -43,7 +47,7 @@ export function QuizNavigation({
                       <Button
                           size="lg"
                           onClick={onFinish}
-                          disabled={!allAnswered || isLoading}
+                          disabled={!allAnswered || isLoading} // This check is now slightly redundant but safe
                           aria-label="Finalizar"
                           >
                           {isLoading ? (
@@ -60,6 +64,7 @@ export function QuizNavigation({
                       </Button>
                   </div>
               </TooltipTrigger>
+              {/* This tooltip is now less likely to show, but kept for edge cases */}
               { isLastQuestion && !allAnswered &&
               <TooltipContent>
                   <p>Debes responder a todas las preguntas para finalizar.</p>
