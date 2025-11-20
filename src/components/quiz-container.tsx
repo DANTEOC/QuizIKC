@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { questions } from '@/lib/questions';
 import type { Answers, UserInfo, QuizResult, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
@@ -9,9 +10,9 @@ import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
-import { useFirebase, addDocumentNonBlocking } from '@/firebase';
+import { useFirebase } from '@/firebase';
 import { collection, query, where, getDocs, doc, writeBatch } from 'firebase/firestore';
-import { useSearchParams } from 'next/navigation';
+import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
