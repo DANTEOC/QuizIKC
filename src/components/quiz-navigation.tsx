@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ type QuizNavigationProps = {
   currentIndex: number;
   totalQuestions: number;
   allAnswered: boolean;
+  isLoading: boolean;
 };
 
 export function QuizNavigation({
@@ -17,6 +18,7 @@ export function QuizNavigation({
   currentIndex,
   totalQuestions,
   allAnswered,
+  isLoading,
 }: QuizNavigationProps) {
   const isLastQuestion = currentIndex === totalQuestions - 1;
 
@@ -26,7 +28,7 @@ export function QuizNavigation({
         variant="outline"
         size="lg"
         onClick={onPrevious}
-        disabled={currentIndex === 0}
+        disabled={currentIndex === 0 || isLoading}
         aria-label="Pregunta anterior"
       >
         <ArrowLeft className="mr-2 h-5 w-5" />
@@ -41,11 +43,20 @@ export function QuizNavigation({
                       <Button
                           size="lg"
                           onClick={onFinish}
-                          disabled={!allAnswered}
+                          disabled={!allAnswered || isLoading}
                           aria-label="Finalizar"
                           >
-                          Finalizar
-                          <CheckCircle className="ml-2 h-5 w-5" />
+                          {isLoading ? (
+                            <>
+                              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                              Finalizando...
+                            </>
+                          ) : (
+                            <>
+                              Finalizar
+                              <CheckCircle className="ml-2 h-5 w-5" />
+                            </>
+                          )}
                       </Button>
                   </div>
               </TooltipTrigger>

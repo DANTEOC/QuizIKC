@@ -1,7 +1,7 @@
 'use server';
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 import { UserInfo, Answers, Question } from '@/lib/types';
 import { render } from '@react-email/render';
 import { ResultsEmail } from '@/emails/results-email';
@@ -66,7 +66,7 @@ const sendResultsFlow = ai.defineFlow(
 
     const adminEmailHtml = render(
       ResultsEmail({
-        name: `${userInfo.firstName} ${userInfo.lastName}`,
+        name: userInfo.nombre,
         totalScore,
         questionsAndAnswers,
         forAdmin: true,
@@ -77,13 +77,13 @@ const sendResultsFlow = ai.defineFlow(
     await sendEmailTool({
         to: 'diagnostico@javierdelagarza.com',
         from: 'Resultados del Quiz <onboarding@resend.dev>',
-        subject: `Nuevos resultados del quiz de: ${userInfo.firstName} ${userInfo.lastName}`,
+        subject: `Nuevos resultados del quiz de: ${userInfo.nombre}`,
         html: adminEmailHtml,
     });
 
     const userEmailHtml = render(
         ResultsEmail({
-          name: userInfo.firstName,
+          name: userInfo.nombre,
           totalScore,
           questionsAndAnswers: [], // Don't send detailed answers to the user
           forAdmin: false

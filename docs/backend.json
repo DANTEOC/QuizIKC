@@ -62,17 +62,15 @@
       "properties": {
         "userId": {
           "type": "string",
-          "description": "The UID of the user who took the quiz."
+          "description": "The ID of the user who took the quiz from the /users collection."
         },
         "userInfo": {
           "type": "object",
           "properties": {
-            "firstName": { "type": "string" },
-            "lastName": { "type": "string" },
-            "whatsapp": { "type": "string" },
+            "nombre": { "type": "string" },
             "email": { "type": "string" }
           },
-          "required": ["firstName", "lastName", "email"]
+          "required": ["nombre", "email"]
         },
         "answers": {
           "type": "object",
@@ -103,33 +101,22 @@
         "email": {
           "type": "string",
           "format": "email",
-          "description": "User's email address."
+          "description": "User's email address (unique)."
         },
-        "firstName": {
+        "nombre": {
           "type": "string",
-          "description": "User's first name."
+          "description": "User's full name."
         },
-        "lastName": {
-          "type": "string",
-          "description": "User's last name."
-        },
-        "whatsapp": {
-            "type": "string",
-            "description": "User's WhatsApp number."
-        },
-        "role": {
-            "type": "string",
-            "enum": ["user", "paid", "admin"],
-            "description": "The authorization role of the user."
+        "quizAttempts": {
+            "type": "number",
+            "description": "How many times the user has taken the quiz."
         }
       },
-      "required": ["email", "role", "firstName", "lastName", "whatsapp"]
+      "required": ["email", "nombre", "quizAttempts"]
     }
   },
   "auth": {
-    "providers": [
-      "password"
-    ]
+    "providers": []
   },
   "firestore": {
     "structure": [
@@ -192,11 +179,11 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores user profiles, including their authorization role.",
+          "description": "Stores user profiles, including their name and number of quiz attempts.",
           "params": [
             {
               "name": "userId",
-              "description": "The unique identifier for the user (matches auth UID)."
+              "description": "The unique identifier for the user."
             }
           ]
         }

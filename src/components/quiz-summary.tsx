@@ -1,14 +1,29 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Calendar } from "lucide-react";
+import { Calendar, Loader2 } from "lucide-react";
 import Link from 'next/link';
 
 type QuizSummaryProps = {
   totalScore: number;
-  onRetake: () => void;
+  isLoading: boolean;
 };
 
-export function QuizSummary({ totalScore, onRetake }: QuizSummaryProps) {
+export function QuizSummary({ totalScore, isLoading }: QuizSummaryProps) {
+
+  const handleRedirect = () => {
+    window.location.href = 'https://tidycal.com/javierdelagarza/cita';
+  };
+
+  if (isLoading) {
+    return (
+        <div className="flex flex-col items-center justify-center min-h-screen text-center gap-4">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            <p className="font-headline text-xl">Estamos guardando tus resultados y preparando tu reporte...</p>
+            <p>Gracias por tu paciencia.</p>
+        </div>
+    );
+  }
+
   return (
     <Card className="w-full max-w-2xl animate-in fade-in-50 duration-500">
       <CardHeader className="text-center">
@@ -27,19 +42,13 @@ export function QuizSummary({ totalScore, onRetake }: QuizSummaryProps) {
         
         <div className="mt-8 flex flex-col items-center gap-4">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button size="lg" variant="outline" onClick={onRetake}>
-                <RefreshCw className="mr-2 h-5 w-5" />
-                Volver a empezar
+              <Button size="lg" className="scale-110" onClick={handleRedirect}>
+                <Calendar className="mr-2 h-5 w-5" />
+                Finalizar y Ver Siguiente Paso
               </Button>
-              <Link href="https://tidycal.com/javierdelagarza/cita" target="_blank" rel="noopener noreferrer">
-                <Button size="lg" className="scale-110">
-                  <Calendar className="mr-2 h-5 w-5" />
-                  Agendar mi cita con Javier de la Garza
-                </Button>
-              </Link>
           </div>
           <p className="text-center text-xs text-muted-foreground mt-4">
-            Estas instrucciones te llegarán a tu email para que puedas Agendar más adelante.
+            Estas instrucciones también llegarán a tu email para que puedas agendar más adelante.
           </p>
         </div>
 

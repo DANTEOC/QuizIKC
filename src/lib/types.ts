@@ -9,9 +9,7 @@ export type Answers = {
 };
 
 export type UserInfo = {
-  firstName: string;
-  lastName: string;
-  whatsapp: string;
+  nombre: string;
   email: string;
 };
 
@@ -36,8 +34,6 @@ export type QuizResult = {
 
 export type UserProfile = {
   email: string;
-  firstName?: string;
-  lastName?: string;
-  whatsapp?: string;
-  role: 'user' | 'paid' | 'admin';
+  nombre: string;
+  quizAttempts: number;
 };

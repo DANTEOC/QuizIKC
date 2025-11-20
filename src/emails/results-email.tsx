@@ -18,9 +18,7 @@ import {
     questionsAndAnswers: { text: string; answer: number | string }[];
     forAdmin: boolean;
     userInfo?: {
-        firstName: string;
-        lastName: string;
-        whatsapp: string;
+        nombre: string;
         email: string;
     };
   }
@@ -76,9 +74,8 @@ import {
               <Hr style={hr} />
               <Section>
                 <Heading as="h2" style={subheading}>Información del Usuario</Heading>
-                <Text style={userInfoText}><strong>Nombre:</strong> {userInfo?.firstName} {userInfo?.lastName}</Text>
+                <Text style={userInfoText}><strong>Nombre:</strong> {userInfo?.nombre}</Text>
                 <Text style={userInfoText}><strong>Email:</strong> {userInfo?.email}</Text>
-                <Text style={userInfoText}><strong>WhatsApp:</strong> {userInfo?.whatsapp}</Text>
               </Section>
               <Hr style={hr} />
               <Section>

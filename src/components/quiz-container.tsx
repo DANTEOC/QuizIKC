@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
@@ -10,72 +9,24 @@ import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
-import { useFirebase, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection, doc, getDoc, updateDoc } from 'firebase/firestore';
-import { useRouter } from 'next/navigation';
-import { Button } from './ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
+import { useFirebase, addDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, getDocs, doc, writeBatch } from 'firebase/firestore';
+import { useSearchParams } from 'next/navigation';
 
 export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
   const { toast } = useToast();
-  const { firestore, auth } = useFirebase();
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [isUpgrading, setIsUpgrading] = useState(false);
-  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const { firestore } = useFirebase();
+  const searchParams = useSearchParams();
 
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    const fetchUserProfile = async () => {
-      if (user && firestore) {
-        setIsProfileLoading(true);
-        const userDocRef = doc(firestore, 'users', user.uid);
-        const userDoc = await getDoc(userDocRef);
-        if (userDoc.exists()) {
-          setUserProfile(userDoc.data() as UserProfile);
-        } else {
-          // This case should ideally not happen if profile is created on signup
-          setUserProfile({ email: user.email!, role: 'user' });
-        }
-        setIsProfileLoading(false);
-      } else if (!isUserLoading) {
-        setIsProfileLoading(false);
-      }
-    };
-    fetchUserProfile();
-  }, [user, firestore, isUserLoading]);
-
-  const handleSimulatePayment = async () => {
-    if (!user || !firestore) return;
-    setIsUpgrading(true);
-    const userDocRef = doc(firestore, 'users', user.uid);
-    try {
-        await updateDoc(userDocRef, { role: 'paid' });
-        setUserProfile(prev => prev ? { ...prev, role: 'paid' } : { email: user.email!, role: 'paid'});
-        toast({
-            title: '¡Pago Exitoso!',
-            description: 'Tu cuenta ha sido actualizada. Ahora tienes acceso al diagnóstico.',
-        });
-    } catch (error) {
-        console.error("Error updating role:", error);
-        toast({
-            title: 'Error en el Pago',
-            description: 'No se pudo actualizar tu cuenta. Por favor, intenta de nuevo.',
-            variant: 'destructive',
-        });
-    } finally {
-        setIsUpgrading(false);
-    }
-  };
+  const userInfo: UserInfo = useMemo(() => ({
+    nombre: searchParams.get('nombre') || '',
+    email: searchParams.get('email') || '',
+  }), [searchParams]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
@@ -89,7 +40,6 @@ export function QuizContainer() {
 
   const handleAnswerSelect = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    // Use a short delay to allow the user to see their selection before advancing
     setTimeout(() => {
       handleNext();
     }, 150);
@@ -102,88 +52,110 @@ export function QuizContainer() {
   };
   
   const handleFinish = useCallback(async () => {
-    if (allAnswered && userProfile && user && firestore) {
-      setIsFinished(true);
+    if (!allAnswered) {
+      toast({
+        title: "Cuestionario incompleto",
+        description: "Debes responder a todas las preguntas para finalizar.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!userInfo.email) {
+       toast({
+        title: "Información de usuario incompleta",
+        description: "No se encontró el email del usuario. No se puede guardar el resultado.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setIsLoading(true);
+    setIsFinished(true);
 
-      const userInfo: UserInfo = {
-        firstName: userProfile.firstName || '',
-        lastName: userProfile.lastName || '',
-        whatsapp: userProfile.whatsapp || '',
-        email: userProfile.email,
-      };
-      
+    try {
       const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
+
+      // 1. Find or create user profile
+      const usersRef = collection(firestore, 'users');
+      const q = query(usersRef, where('email', '==', userInfo.email));
+      const querySnapshot = await getDocs(q);
+      
+      let userDocRef;
+      const batch = writeBatch(firestore);
+
+      if (querySnapshot.empty) {
+        // Create new user
+        userDocRef = doc(usersRef); // Create a new doc with a random ID
+        const newUserProfile: UserProfile = {
+          email: userInfo.email,
+          nombre: userInfo.nombre,
+          quizAttempts: 1,
+        };
+        batch.set(userDocRef, newUserProfile);
+      } else {
+        // Update existing user
+        userDocRef = querySnapshot.docs[0].ref;
+        const userData = querySnapshot.docs[0].data() as UserProfile;
+        const newAttemptCount = (userData.quizAttempts || 0) + 1;
+        batch.update(userDocRef, { quizAttempts: newAttemptCount });
+      }
+
+      // 2. Create quiz result
+      const resultsCollection = collection(firestore, 'quizResults');
+      const newResultRef = doc(resultsCollection); // Create a new doc with a random ID
       
       const quizResult: Omit<QuizResult, 'id'> = {
-        userId: user.uid,
+        userId: userDocRef.id,
         userInfo,
         answers,
         totalScore,
         createdAt: new Date(),
       };
+      batch.set(newResultRef, quizResult);
 
-      try {
-        const resultsCollection = collection(firestore, 'quizResults');
-        addDocumentNonBlocking(resultsCollection, quizResult);
+      // 3. Commit batch
+      await batch.commit();
 
-        await sendResults({
-          userInfo,
-          answers,
-          questions,
-          totalScore
-        });
+      // 4. Send email
+      await sendResults({
+        userInfo,
+        answers,
+        questions,
+        totalScore
+      });
 
-        toast({
-          title: "Resultados guardados y enviados",
-          description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
-        });
+      toast({
+        title: "Resultados guardados y enviados",
+        description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
+      });
 
-      } catch (error) {
-        console.error("Failed to save or send results:", error);
-        toast({
-          title: "Error",
-          description: "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
-          variant: "destructive",
-        });
-      }
-    } else {
-         toast({
-            title: "Cuestionario incompleto",
-            description: "Debes responder a todas las preguntas para finalizar.",
-            variant: "destructive",
-        });
+    } catch (error) {
+      console.error("Failed to save or send results:", error);
+      toast({
+        title: "Error",
+        description: "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+      // Rollback UI state if something fails
+      setIsFinished(false);
+    } finally {
+      setIsLoading(false);
     }
-  }, [allAnswered, answers, userProfile, toast, firestore, user]);
+  }, [allAnswered, answers, userInfo, toast, firestore]);
   
-  const handleRetake = () => {
-    setAnswers({});
-    setCurrentQuestionIndex(0);
-    setIsFinished(false);
-  };
-
-  if (isUserLoading || isProfileLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Cargando...</div>;
-  }
-
-  if (userProfile?.role !== 'paid') {
+  if (!userInfo.email) {
     return (
-        <div className="text-center p-8">
-            <Card className="w-full max-w-md mx-auto">
-                <CardHeader>
-                    <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Acceso al Diagnóstico</CardTitle>
-                    <CardDescription className="font-body text-primary">
-                        Realiza el pago para obtener acceso inmediato al diagnóstico.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <p className="font-body">Al completar el pago, tu cuenta se actualizará automáticamente y podrás comenzar.</p>
-                    <Button onClick={handleSimulatePayment} disabled={isUpgrading} className="w-full bg-[#0070BA] hover:bg-[#005ea6] text-white font-bold py-3 px-4 rounded-lg shadow-md text-lg">
-                        {isUpgrading ? 'Procesando Pago...' : 'Pagar con PayPal (Simulación)'}
-                    </Button>
-                    <Button variant="outline" onClick={() => auth.signOut()}>Cerrar Sesión</Button>
-                </CardContent>
-            </Card>
-        </div>
+      <div className="flex items-center justify-center min-h-screen text-center">
+        <Card className="w-full max-w-md mx-auto">
+            <CardHeader>
+                <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Error: Email no encontrado</CardTitle>
+                <CardDescription className="font-body text-primary">
+                    No pudimos encontrar tu dirección de correo electrónico. Por favor, regresa a la página anterior e inténtalo de nuevo.
+                </CardDescription>
+            </CardHeader>
+        </Card>
+      </div>
     );
   }
 
@@ -191,7 +163,7 @@ export function QuizContainer() {
 
   if (isFinished) {
     const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
-    return <QuizSummary totalScore={totalScore} onRetake={handleRetake} />;
+    return <QuizSummary totalScore={totalScore} isLoading={isLoading} />;
   }
 
   return (
@@ -208,7 +180,7 @@ export function QuizContainer() {
       />
 
       <QuestionCard
-        key={currentQuestion.id}
+        key={currentQuestion.id} // This forces the component to remount
         question={currentQuestion}
         currentAnswer={answers[currentQuestion.id]}
         onAnswerSelect={handleAnswerSelect}
@@ -221,6 +193,7 @@ export function QuizContainer() {
         currentIndex={currentQuestionIndex}
         totalQuestions={questions.length}
         allAnswered={allAnswered}
+        isLoading={isLoading}
       />
     </div>
   );

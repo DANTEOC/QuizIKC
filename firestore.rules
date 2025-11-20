@@ -6,40 +6,19 @@
  * Data Structure:
  * - /quizzes/{quizId}: Publicly readable quiz structures.
  * - /quizzes/{quizId}/questions/{questionId}: Publicly readable questions.
- * - /users/{userId}: Stores user profile data, including their role.
+ * - /users/{userId}: Stores user profile data.
  * - /quizResults/{resultId}: Stores user quiz results.
  *
  * Key Security Decisions:
- * - Quiz content (/quizzes/**) is public and read-only.
- * - User profiles (/users/{userId}) can only be read/updated by the owner. Admins can read any profile.
- * - Quiz results (/quizResults) can only be created by an authenticated user with a 'paid' role.
- * - A user can only read their own quiz results.
+ * - The application does not use Firebase Authentication. Access is public.
+ * - Anyone can create/update a user profile and create a quiz result.
+ *   This is acceptable as users arrive from a paid funnel (systeme.io).
+ * - Quiz content is public and read-only.
+ * - Users cannot read other users' profiles or results.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-    
-    function getUserRole(userId) {
-        return get(/databases/$(database)/documents/users/$(userId)).data.role;
-    }
-    
-    function isPaidUser(userId) {
-        return getUserRole(userId) == 'paid' || isAdmin(userId);
-    }
-
-    function isAdmin(userId) {
-        return getUserRole(userId) == 'admin';
-    }
-
 
     /**
      * @description Public, read-only access for quizzes and their questions.
@@ -50,24 +29,21 @@ service cloud.firestore {
     }
 
     /**
-     * @description User profiles store role information.
-     * @allow (get, update): Only the user themselves can read or update their profile.
-     * @allow (create): Any signed-in user can create their own profile document.
+     * @description User profiles. Anyone can create or update them to support
+     * the webhook/redirect flow from systeme.io. Reading is disallowed.
      */
     match /users/{userId} {
-      allow get, update: if isOwner(userId);
-      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow read: if false; // Disallow client-side reading of user lists or specific profiles
+      allow create, update: if true; // Allow creation/update from client after payment
     }
     
     /**
      * @description Rules for the quizResults collection.
-     * @allow (create): A signed-in user with the 'paid' role can create a new result.
-     * @allow (get, list): Only the user who owns the result can read or list it.
+     * Anyone can create a result. Results are read-only for clients.
      */
     match /quizResults/{resultId} {
-      allow create: if isPaidUser(request.auth.uid) && request.resource.data.userId == request.auth.uid;
-      allow get, list: if isOwner(resource.data.userId);
-      allow update, delete: if false; // Results cannot be modified by clients.
+      allow create: if true;
+      allow read, update, delete: if false; // Results cannot be read or modified by clients.
     }
   }
 }

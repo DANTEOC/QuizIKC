@@ -1,30 +1,14 @@
-'use client'
-import { QuizContainer } from '@/components/quiz-container';
-import { useUser } from '@/firebase';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+'use client';
 
-export default function Home() {
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
+import { Suspense } from 'react';
+import { WelcomeContent } from '@/components/welcome-content';
 
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, isUserLoading, router]);
-
-  if (isUserLoading || !user) {
-    return (
-        <div className="flex items-center justify-center min-h-screen">
-            Cargando...
-        </div>
-    );
-  }
-
+export default function WelcomePage() {
   return (
     <main className="min-h-screen w-full bg-background text-foreground flex flex-col items-center justify-center p-4 sm:p-6 md:p-8">
-      <QuizContainer />
+      <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Cargando...</div>}>
+        <WelcomeContent />
+      </Suspense>
     </main>
   );
 }
