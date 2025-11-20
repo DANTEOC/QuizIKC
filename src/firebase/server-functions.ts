@@ -6,9 +6,7 @@ import { UserInfo, UserProfile } from "@/lib/types";
 
 // Initialize Firebase Admin SDK if not already done
 if (!getApps().length) {
-  initializeApp({
-    credential: undefined, // Will use Application Default Credentials
-  });
+  initializeApp(); // Use Application Default Credentials
 }
 
 const db = getFirestore();
