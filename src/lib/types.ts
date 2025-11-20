@@ -29,7 +29,7 @@ export type QuizResult = {
   userInfo: UserInfo;
   answers: Answers;
   totalScore: number;
-  createdAt: Date;
+  createdAt: any;
 };
 
 export type UserProfile = {

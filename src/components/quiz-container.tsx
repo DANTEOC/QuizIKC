@@ -11,7 +11,7 @@ import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
 import { useFirebase } from '@/firebase';
-import { collection, query, where, getDocs, doc, writeBatch, DocumentReference } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, writeBatch, DocumentReference, serverTimestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export function QuizContainer() {
@@ -42,7 +42,10 @@ export function QuizContainer() {
   const handleAnswerSelect = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
     setTimeout(() => {
-      handleNext();
+      // Only auto-advance if it's not the last question
+      if (currentQuestionIndex < questions.length - 1) {
+        handleNext();
+      }
     }, 150);
   };
 
@@ -95,7 +98,7 @@ export function QuizContainer() {
         batch.set(userDocRef, newUserProfile);
       } else {
         // Update existing user
-        userDocRef = querySnapshot.docs[0].ref; // Correctly get the reference
+        userDocRef = querySnapshot.docs[0].ref;
         const userData = querySnapshot.docs[0].data() as UserProfile;
         const newAttemptCount = (userData.quizAttempts || 0) + 1;
         batch.update(userDocRef, { quizAttempts: newAttemptCount });
@@ -105,12 +108,12 @@ export function QuizContainer() {
       const resultsCollection = collection(firestore, 'quizResults');
       const newResultRef = doc(resultsCollection); // Create a new doc with a random ID
       
-      const quizResult: QuizResult = {
+      const quizResult = {
         userId: userDocRef.id,
         userInfo,
         answers,
         totalScore,
-        createdAt: new Date(),
+        createdAt: serverTimestamp(),
       };
       batch.set(newResultRef, quizResult);
 
@@ -144,7 +147,7 @@ export function QuizContainer() {
     } finally {
       setIsLoading(false);
     }
-  }, [allAnswered, answers, userInfo, toast, firestore]);
+  }, [allAnswered, answers, userInfo, toast, firestore, questions]);
   
   if (!userInfo.email) {
     // This case should not be reached if default values are in place
