@@ -10,7 +10,7 @@ import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { sendResults } from '@/ai/flows/send-results-flow';
-import { useFirebase } from '@/firebase';
+import { useFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, doc, writeBatch, DocumentReference, serverTimestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -76,77 +76,96 @@ export function QuizContainer() {
     
     setIsLoading(true);
 
-    try {
-      const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
+    const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
 
-      // 1. Find or create user profile
-      const usersRef = collection(firestore, 'users');
-      const q = query(usersRef, where('email', '==', userInfo.email));
-      const querySnapshot = await getDocs(q);
-      
-      let userDocRef: DocumentReference;
-      const batch = writeBatch(firestore);
+    // 1. Find or create user profile
+    const usersRef = collection(firestore, 'users');
+    const q = query(usersRef, where('email', '==', userInfo.email));
+    const querySnapshot = await getDocs(q);
+    
+    let userDocRef: DocumentReference;
+    const batch = writeBatch(firestore);
 
-      if (querySnapshot.empty) {
-        // Create new user
-        userDocRef = doc(usersRef); // Create a new doc with a random ID
-        const newUserProfile: UserProfile = {
-          email: userInfo.email,
-          nombre: userInfo.nombre,
-          quizAttempts: 1,
-        };
-        batch.set(userDocRef, newUserProfile);
-      } else {
-        // Update existing user
-        userDocRef = querySnapshot.docs[0].ref;
-        const userData = querySnapshot.docs[0].data() as UserProfile;
-        const newAttemptCount = (userData.quizAttempts || 0) + 1;
-        batch.update(userDocRef, { quizAttempts: newAttemptCount });
-      }
+    let isNewUser = false;
+    let newAttemptCount = 1;
+    let userProfileData: UserProfile;
 
-      // 2. Create quiz result
-      const resultsCollection = collection(firestore, 'quizResults');
-      const newResultRef = doc(resultsCollection); // Create a new doc with a random ID
-      
-      const quizResult = {
-        userId: userDocRef.id,
-        userInfo,
-        answers,
-        totalScore,
-        createdAt: serverTimestamp(),
+    if (querySnapshot.empty) {
+      isNewUser = true;
+      userDocRef = doc(usersRef); 
+      userProfileData = {
+        email: userInfo.email,
+        nombre: userInfo.nombre,
+        quizAttempts: 1,
       };
-      batch.set(newResultRef, quizResult);
-
-      // 3. Commit batch
-      await batch.commit();
-
-      setIsFinished(true); // Move UI state change after successful DB write
-
-      // 4. Send email
-      await sendResults({
-        userInfo,
-        answers,
-        questions,
-        totalScore
-      });
-
-      toast({
-        title: "Resultados guardados y enviados",
-        description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
-      });
-
-    } catch (error) {
-      console.error("Failed to save or send results:", error);
-      toast({
-        title: "Error",
-        description: "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
-        variant: "destructive",
-      });
-      // Rollback UI state if something fails
-      setIsFinished(false);
-    } finally {
-      setIsLoading(false);
+      batch.set(userDocRef, userProfileData);
+    } else {
+      userDocRef = querySnapshot.docs[0].ref;
+      const userData = querySnapshot.docs[0].data() as UserProfile;
+      newAttemptCount = (userData.quizAttempts || 0) + 1;
+      userProfileData = { ...userData, quizAttempts: newAttemptCount };
+      batch.update(userDocRef, { quizAttempts: newAttemptCount });
     }
+
+    // 2. Create quiz result
+    const resultsCollection = collection(firestore, 'quizResults');
+    const newResultRef = doc(resultsCollection); 
+    
+    const quizResult: QuizResult = {
+      userId: userDocRef.id,
+      userInfo,
+      answers,
+      totalScore,
+      createdAt: serverTimestamp(),
+    };
+    batch.set(newResultRef, quizResult);
+
+    // 3. Commit batch and handle errors
+    batch.commit()
+    .then(async () => {
+        setIsFinished(true);
+
+        await sendResults({
+            userInfo,
+            answers,
+            questions,
+            totalScore
+        });
+
+        toast({
+            title: "Resultados guardados y enviados",
+            description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
+        });
+    })
+    .catch((error) => {
+        const operation = isNewUser ? 'create' : 'update';
+        const permissionError = new FirestorePermissionError({
+            path: userDocRef.path,
+            operation,
+            requestResourceData: operation === 'create' ? userProfileData : { quizAttempts: newAttemptCount }
+        });
+
+        errorEmitter.emit('permission-error', permissionError);
+
+        // Also emit for the quiz result write
+        const resultPermissionError = new FirestorePermissionError({
+            path: newResultRef.path,
+            operation: 'create',
+            requestResourceData: quizResult
+        });
+        errorEmitter.emit('permission-error', resultPermissionError);
+
+        toast({
+            title: "Error de Permisos",
+            description: "No se pudieron guardar los resultados debido a un problema de permisos. Por favor, contacta al administrador.",
+            variant: "destructive",
+        });
+        setIsFinished(false); // Rollback UI state
+    })
+    .finally(() => {
+        setIsLoading(false);
+    });
+
   }, [allAnswered, answers, userInfo, toast, firestore, questions]);
   
   if (!userInfo.email) {
