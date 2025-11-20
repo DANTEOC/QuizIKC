@@ -25,6 +25,34 @@ export async function sendResults(input: SendResultsInput): Promise<void> {
   await sendResultsFlow(input);
 }
 
+const sendEmailTool = ai.defineTool(
+    {
+      name: 'sendEmail',
+      description: 'Sends an email using Resend.',
+      inputSchema: z.object({
+        to: z.string(),
+        from: z.string(),
+        subject: z.string(),
+        html: z.string(),
+      }),
+      outputSchema: z.void(),
+    },
+    async ({ to, from, subject, html }) => {
+      if (!process.env.RESEND_API_KEY) {
+        console.warn("RESEND_API_KEY is not set. Skipping email send.");
+        return;
+      }
+      const resend = new Resend(process.env.RESEND_API_KEY);
+      try {
+        await resend.emails.send({ from, to, subject, html });
+        console.log(`Email sent to ${to} with subject "${subject}"`);
+      } catch (error) {
+        console.error("Error sending email:", error);
+        // Do not re-throw error to avoid stopping the flow
+      }
+    }
+);
+
 const sendResultsFlow = ai.defineFlow(
   {
     name: 'sendResultsFlow',
@@ -39,31 +67,6 @@ const sendResultsFlow = ai.defineFlow(
         answer: answers[q.id] || 'N/A'
     }));
     
-    const sendEmailTool = ai.defineTool(
-        {
-          name: 'sendEmail',
-          description: 'Sends an email using Resend.',
-          inputSchema: z.object({
-            to: z.string(),
-            from: z.string(),
-            subject: z.string(),
-            html: z.string(),
-          }),
-          outputSchema: z.void(),
-        },
-        async ({ to, from, subject, html }) => {
-          const resend = new Resend(process.env.RESEND_API_KEY);
-          try {
-            await resend.emails.send({ from, to, subject, html });
-            console.log(`Email sent to ${to} with subject "${subject}"`);
-          } catch (error) {
-            console.error("Error sending email:", error);
-            // Optionally re-throw or handle the error as needed
-            throw new Error('Failed to send email');
-          }
-        }
-    );
-
     const adminEmailHtml = render(
       ResultsEmail({
         name: userInfo.nombre,
