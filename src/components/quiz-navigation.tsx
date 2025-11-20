@@ -47,7 +47,7 @@ export function QuizNavigation({
                       <Button
                           size="lg"
                           onClick={onFinish}
-                          disabled={!allAnswered || isLoading} // This check is now slightly redundant but safe
+                          disabled={!allAnswered || isLoading}
                           aria-label="Finalizar"
                           >
                           {isLoading ? (
@@ -64,7 +64,6 @@ export function QuizNavigation({
                       </Button>
                   </div>
               </TooltipTrigger>
-              {/* This tooltip is now less likely to show, but kept for edge cases */}
               { isLastQuestion && !allAnswered &&
               <TooltipContent>
                   <p>Debes responder a todas las preguntas para finalizar.</p>
