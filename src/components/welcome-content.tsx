@@ -8,20 +8,22 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 export function WelcomeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const nombre = searchParams.get('nombre') || 'participante';
-  const email = searchParams.get('email');
+  
+  // Use default values for testing if URL params are not present
+  const nombre = searchParams.get('nombre') || 'Participante de Prueba';
+  const email = searchParams.get('email') || 'test@example.com';
 
   const handleStart = () => {
     // We must have an email to proceed
     if (email) {
       const params = new URLSearchParams();
       params.set('email', email);
-      if (nombre !== 'participante') {
+      if (nombre) {
         params.set('nombre', nombre);
       }
       router.push(`/quiz?${params.toString()}`);
     } else {
-      // Maybe show a toast or an alert
+      // This should not happen with the default value, but it's good practice
       alert('Email no proporcionado. No podemos continuar.');
     }
   };

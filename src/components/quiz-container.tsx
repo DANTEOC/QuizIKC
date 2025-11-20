@@ -25,8 +25,8 @@ export function QuizContainer() {
   const [isLoading, setIsLoading] = useState(false);
 
   const userInfo: UserInfo = useMemo(() => ({
-    nombre: searchParams.get('nombre') || '',
-    email: searchParams.get('email') || '',
+    nombre: searchParams.get('nombre') || 'Participante de Prueba',
+    email: searchParams.get('email') || 'test@example.com',
   }), [searchParams]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
@@ -106,7 +106,7 @@ export function QuizContainer() {
       const resultsCollection = collection(firestore, 'quizResults');
       const newResultRef = doc(resultsCollection); // Create a new doc with a random ID
       
-      const quizResult: Omit<QuizResult, 'id'> = {
+      const quizResult: QuizResult = {
         userId: userDocRef.id,
         userInfo,
         answers,
@@ -146,6 +146,7 @@ export function QuizContainer() {
   }, [allAnswered, answers, userInfo, toast, firestore]);
   
   if (!userInfo.email) {
+    // This case should not be reached if default values are in place
     return (
       <div className="flex items-center justify-center min-h-screen text-center">
         <Card className="w-full max-w-md mx-auto">
