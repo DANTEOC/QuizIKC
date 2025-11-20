@@ -3,17 +3,14 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { questions } from '@/lib/questions';
-import type { Answers, UserInfo, QuizResult } from '@/lib/types';
+import type { Answers, UserInfo } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
-import { sendResults } from '@/ai/flows/send-results-flow';
-import { useFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, doc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { submitQuiz } from '@/lib/actions';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { findOrCreateUser } from '@/firebase/server-functions';
 
 
 export function QuizContainer() {
@@ -21,7 +18,6 @@ export function QuizContainer() {
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
   const { toast } = useToast();
-  const { firestore } = useFirebase();
   const searchParams = useSearchParams();
 
   const [isLoading, setIsLoading] = useState(false);
@@ -79,73 +75,38 @@ export function QuizContainer() {
     setIsLoading(true);
 
     try {
-      // 1. Use the server function to find or create the user.
-      const { userId, isNewUser, profileData } = await findOrCreateUser(userInfo);
+        const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
 
-      if (!userId) {
-        throw new Error("No se pudo obtener el ID del usuario desde la función del servidor.");
-      }
+        // Call the single server action
+        await submitQuiz({
+            userInfo,
+            answers,
+            questions,
+            totalScore
+        });
 
-      const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
-      const batch = writeBatch(firestore);
+        // If successful, proceed with UI changes
+        setIsFinished(true);
 
-      // 2. Create quiz result
-      const resultsCollection = collection(firestore, 'quizResults');
-      const newResultRef = doc(resultsCollection); 
-      
-      const quizResult: Omit<QuizResult, 'id'> = {
-        userId: userId,
-        userInfo,
-        answers,
-        totalScore,
-        createdAt: serverTimestamp(),
-      };
-      batch.set(newResultRef, quizResult);
-
-      // 3. Commit batch
-      await batch.commit();
-
-      // 4. If successful, proceed with UI changes and emails
-      setIsFinished(true);
-      
-      await sendResults({
-          userInfo,
-          answers,
-          questions,
-          totalScore
-      });
-
-      toast({
-          title: "Resultados guardados y enviados",
-          description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
-      });
+        toast({
+            title: "Resultados guardados y enviados",
+            description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
+        });
 
     } catch (error: any) {
         console.error("Error al finalizar el quiz:", error);
         
-        // Use a generic error toast for the user
         toast({
             title: "Error al Guardar",
-            description: "No se pudieron guardar los resultados. Por favor, inténtalo de nuevo.",
+            description: error.message || "No se pudieron guardar los resultados. Por favor, inténtalo de nuevo.",
             variant: "destructive",
         });
-        
-        // We can still emit a permission error if we suspect one, though the server function should handle most cases.
-        // This is more for client-side issues now.
-        if (error.code === 'permission-denied') {
-            const resultPermissionError = new FirestorePermissionError({
-                path: 'quizResults', // Path is now more generic as the ref is local to the try block
-                operation: 'create',
-                requestResourceData: { answers, totalScore }
-            });
-            errorEmitter.emit('permission-error', resultPermissionError);
-        }
 
         setIsFinished(false); // Rollback UI state
     } finally {
         setIsLoading(false);
     }
-  }, [allAnswered, answers, userInfo, toast, firestore, questions]);
+  }, [allAnswered, answers, userInfo, toast, questions]);
   
   if (!userInfo.email) {
     return (
