@@ -2,7 +2,6 @@
 'use server';
 
 import { render } from '@react-email/render';
-import { Resend } from 'resend';
 import { ResultsEmail } from '@/emails/results-email';
 import { questions } from '@/lib/questions';
 import type { Answers, UserInfo } from '@/lib/types';
@@ -20,9 +19,11 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
 
   if (!resendApiKey) {
     console.warn('RESEND_API_KEY is not set. Skipping email sending.');
-    return; // Do not throw an error, just skip sending.
+    return;
   }
-
+  
+  // Use dynamic import for Resend to avoid build issues
+  const { Resend } = await import('resend');
   const resend = new Resend(resendApiKey);
 
   const questionsAndAnswers = questions.map(q => ({
@@ -66,8 +67,7 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
     
     console.log('Emails sent successfully.');
   } catch (error) {
-    // Log the error but don't re-throw it to prevent the client from seeing a failure
-    // if only email sending fails.
     console.error('Failed to send one or more emails:', error);
+    // Do not re-throw, to avoid failing the whole operation if email fails.
   }
 }
