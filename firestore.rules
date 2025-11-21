@@ -1,49 +1,21 @@
 
-/**
- * @file Firestore Security Rules
- * @description This ruleset enforces security for the quiz application.
- *
- * Data Structure:
- * - /quizzes/{quizId}: Publicly readable quiz structures.
- * - /quizzes/{quizId}/questions/{questionId}: Publicly readable questions.
- * - /users/{userId}: Stores user profile data.
- * - /quizResults/{resultId}: Stores user quiz results.
- *
- * Key Security Decisions:
- * - The application does not use Firebase Authentication. Access is public.
- * - Anyone can create/update a user profile and create a quiz result.
- *   This is acceptable as users arrive from a paid funnel (systeme.io).
- * - Quiz content is public and read-only.
- * - Users cannot read other users' profiles or results.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * @description Public, read-only access for quizzes and their questions.
-     */
     match /quizzes/{quizId}/{document=**} {
       allow get, list: if true;
-      allow create, update, delete: if false; // Read-only
+      allow create, update, delete: if false; 
     }
 
-    /**
-     * @description User profiles. Anyone can create or update them to support
-     * the webhook/redirect flow from systeme.io. Reading is disallowed.
-     */
     match /users/{userId} {
-      allow read: if false; // Disallow client-side reading of user lists or specific profiles
-      allow create, update: if true; // Allow creation/update from client after payment
+      allow read, get, list: if false;
+      allow create, update: if true;
     }
     
-    /**
-     * @description Rules for the quizResults collection.
-     * Anyone can create a result. Results are read-only for clients.
-     */
     match /quizResults/{resultId} {
       allow create: if true;
-      allow read, update, delete: if false; // Results cannot be read or modified by clients.
+      allow read, update, delete: if false;
     }
   }
 }

@@ -33,6 +33,7 @@ export type QuizResult = {
 };
 
 export type UserProfile = {
+  id?: string;
   email: string;
   nombre: string;
   quizAttempts: number;

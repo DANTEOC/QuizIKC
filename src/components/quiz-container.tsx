@@ -3,15 +3,15 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { questions } from '@/lib/questions';
-import type { Answers, UserInfo } from '@/lib/types';
+import type { Answers, UserInfo, QuizResult, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
-import { submitQuiz } from '@/lib/actions';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-
+import { useFirestore } from '@/firebase';
+import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -19,6 +19,7 @@ export function QuizContainer() {
   const [isFinished, setIsFinished] = useState(false);
   const { toast } = useToast();
   const searchParams = useSearchParams();
+  const firestore = useFirestore();
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -40,7 +41,6 @@ export function QuizContainer() {
   const handleAnswerSelect = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
     setTimeout(() => {
-      // Only auto-advance if it's not the last question
       if (currentQuestionIndex < questions.length - 1) {
         handleNext();
       }
@@ -50,6 +50,27 @@ export function QuizContainer() {
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
       setCurrentQuestionIndex(prev => prev - 1);
+    }
+  };
+
+  const findOrCreateUser = async (): Promise<string> => {
+    const usersRef = collection(firestore, 'users');
+    const q = query(usersRef, where('email', '==', userInfo.email));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      const newUserProfile: Omit<UserProfile, 'id'> = {
+        email: userInfo.email,
+        nombre: userInfo.nombre,
+        quizAttempts: 1,
+      };
+      const newUserDocRef = await addDoc(usersRef, newUserProfile);
+      return newUserDocRef.id;
+    } else {
+      const userDoc = querySnapshot.docs[0];
+      const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
+      await setDoc(userDoc.ref, { quizAttempts: newAttemptCount }, { merge: true });
+      return userDoc.id;
     }
   };
   
@@ -75,22 +96,24 @@ export function QuizContainer() {
     setIsLoading(true);
 
     try {
+        const userId = await findOrCreateUser();
         const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
 
-        // Call the single server action
-        await submitQuiz({
+        const quizResult: Omit<QuizResult, 'id'> = {
+            userId,
             userInfo,
             answers,
-            questions,
-            totalScore
-        });
+            totalScore,
+            createdAt: serverTimestamp(),
+        };
 
-        // If successful, proceed with UI changes
+        await addDoc(collection(firestore, 'quizResults'), quizResult);
+        
         setIsFinished(true);
 
         toast({
-            title: "Resultados guardados y enviados",
-            description: "Hemos guardado tus resultados y te los hemos enviado por correo electrónico.",
+            title: "Resultados guardados",
+            description: "Hemos guardado tus resultados. ¡Gracias por participar!",
         });
 
     } catch (error: any) {
@@ -106,7 +129,7 @@ export function QuizContainer() {
     } finally {
         setIsLoading(false);
     }
-  }, [allAnswered, answers, userInfo, toast, questions]);
+  }, [allAnswered, answers, userInfo, toast, questions, firestore]);
   
   if (!userInfo.email) {
     return (
