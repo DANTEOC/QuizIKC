@@ -11,9 +11,16 @@ service cloud.firestore {
     match /users/{userId} {
       // Allow authenticated users to query the users collection
       allow list: if request.auth != null;
-      // Allow users to read, create, or update their own profile
-      allow get, create, update: if request.auth != null && request.auth.uid == userId;
-      // Deny reads of other user profiles and all deletes
+      
+      // Allow users to get or update their own profile
+      allow get, update: if request.auth != null && request.auth.uid == userId;
+
+      // Allow users to create their own profile, ensuring the email matches
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId
+                    && request.resource.data.email == request.auth.token.email;
+      
+      // Deny all other operations
       allow read, delete: if false;
     }
     

@@ -10,7 +10,7 @@ import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 export function QuizContainer() {
@@ -20,6 +20,8 @@ export function QuizContainer() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
+  const auth = useAuth();
+
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -49,11 +51,11 @@ export function QuizContainer() {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev + 1);
+      setCurrentQuestionIndex(prev => prev - 1);
     }
   };
 
-  const findOrCreateUser = async (): Promise<string> => {
+  const findOrCreateUser = async (userId: string): Promise<string> => {
     const usersRef = collection(firestore, 'users');
     const q = query(usersRef, where('email', '==', userInfo.email));
     
@@ -69,23 +71,24 @@ export function QuizContainer() {
     });
 
     if (querySnapshot.empty) {
-      const newUserProfile: Omit<UserProfile, 'id'> = {
-        email: userInfo.email,
-        nombre: userInfo.nombre,
-        quizAttempts: 1,
-      };
-      // Use non-blocking write with contextual error handling
-      const newUserDocRef = await addDoc(usersRef, newUserProfile).catch(serverError => {
-        const permissionError = new FirestorePermissionError({
-            path: 'users',
-            operation: 'create',
-            requestResourceData: newUserProfile,
+        const newUserProfile: Omit<UserProfile, 'id'> = {
+            email: userInfo.email,
+            nombre: userInfo.nombre,
+            quizAttempts: 1,
+        };
+        const userDocRef = doc(firestore, 'users', userId);
+        
+        // Use setDoc with the user's UID as the document ID
+        await setDoc(userDocRef, newUserProfile).catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+                path: `users/${userId}`,
+                operation: 'create',
+                requestResourceData: newUserProfile,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            throw new Error("Failed to create user due to permissions.");
         });
-        errorEmitter.emit('permission-error', permissionError);
-        throw new Error("Failed to create user due to permissions.");
-      });
-      return newUserDocRef.id;
-
+        return userId;
     } else {
       const userDoc = querySnapshot.docs[0];
       const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
@@ -114,10 +117,11 @@ export function QuizContainer() {
       return;
     }
     
-    if (!userInfo.email) {
+    const user = auth.currentUser;
+    if (!user) {
        toast({
-        title: "Información de usuario incompleta",
-        description: "No se encontró el email del usuario. No se puede guardar el resultado.",
+        title: "Usuario no autenticado",
+        description: "Debes iniciar sesión para guardar tus resultados.",
         variant: "destructive",
       });
       return;
@@ -126,7 +130,7 @@ export function QuizContainer() {
     setIsLoading(true);
 
     try {
-        const userId = await findOrCreateUser();
+        const userId = await findOrCreateUser(user.uid);
         const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
 
         const quizResult: Omit<QuizResult, 'id'> = {
@@ -162,7 +166,7 @@ export function QuizContainer() {
         // This will now catch re-thrown errors from our permission handlers
         toast({
             title: "Error al Guardar",
-            description: "No se pudieron guardar los resultados debido a un problema de permisos. Inténtalo de nuevo después de corregir el problema.",
+            description: "No se pudieron guardar los resultados. Revisa los permisos e inténtalo de nuevo.",
             variant: "destructive",
         });
         setIsFinished(false); // Rollback UI state
