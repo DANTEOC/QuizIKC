@@ -21,8 +21,6 @@ export function QuizNavigation({
   isLoading,
 }: QuizNavigationProps) {
   const isLastQuestion = currentIndex === totalQuestions - 1;
-
-  // The finish button is only visible when on the last question AND all questions have been answered.
   const showFinishButton = isLastQuestion && allAnswered;
 
   return (
@@ -38,41 +36,40 @@ export function QuizNavigation({
         Anterior
       </Button>
 
-      {/* This div and its content will only be rendered if showFinishButton is true */}
       <div className={cn("flex", { "opacity-0 invisible": !showFinishButton })}>
-        <TooltipProvider>
-          <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                  <div tabIndex={0}>
-                      <Button
-                          size="lg"
-                          onClick={onFinish}
-                          disabled={!allAnswered || isLoading}
-                          aria-label="Finalizar"
+          <TooltipProvider>
+              <Tooltip delayDuration={0}>
+                  <TooltipTrigger asChild>
+                      {/* The wrapping div is necessary for the tooltip to work when the button is disabled */}
+                      <div tabIndex={0}> 
+                          <Button
+                              size="lg"
+                              onClick={onFinish}
+                              disabled={!allAnswered || isLoading}
+                              aria-label="Finalizar"
                           >
-                          {isLoading ? (
-                            <>
-                              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                              Finalizando...
-                            </>
-                          ) : (
-                            <>
-                              Finalizar
-                              <CheckCircle className="ml-2 h-5 w-5" />
-                            </>
-                          )}
-                      </Button>
-                  </div>
-              </TooltipTrigger>
-              { isLastQuestion && !allAnswered &&
-              <TooltipContent>
-                  <p>Debes responder a todas las preguntas para finalizar.</p>
-              </TooltipContent>
-              }
-          </Tooltip>
-      </TooltipProvider>
+                              {isLoading ? (
+                                  <>
+                                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                      Finalizando...
+                                  </>
+                              ) : (
+                                  <>
+                                      Finalizar
+                                      <CheckCircle className="ml-2 h-5 w-5" />
+                                  </>
+                              )}
+                          </Button>
+                      </div>
+                  </TooltipTrigger>
+                  {isLastQuestion && !allAnswered && (
+                      <TooltipContent>
+                          <p>Debes responder a todas las preguntas para finalizar.</p>
+                      </TooltipContent>
+                  )}
+              </Tooltip>
+          </TooltipProvider>
       </div>
-
     </div>
   );
 }
