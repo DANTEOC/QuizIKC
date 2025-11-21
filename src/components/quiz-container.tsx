@@ -10,8 +10,8 @@ import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { useFirestore } from '@/firebase';
-import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -49,14 +49,24 @@ export function QuizContainer() {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
+      setCurrentQuestionIndex(prev => prev + 1);
     }
   };
 
   const findOrCreateUser = async (): Promise<string> => {
     const usersRef = collection(firestore, 'users');
     const q = query(usersRef, where('email', '==', userInfo.email));
-    const querySnapshot = await getDocs(q);
+    
+    // Using .catch for error handling to emit contextual errors
+    const querySnapshot = await getDocs(q).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: 'users',
+            operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        // Throw a new error to be caught by the calling function's catch block
+        throw new Error("Failed to query users due to permissions.");
+    });
 
     if (querySnapshot.empty) {
       const newUserProfile: Omit<UserProfile, 'id'> = {
@@ -64,17 +74,37 @@ export function QuizContainer() {
         nombre: userInfo.nombre,
         quizAttempts: 1,
       };
-      const newUserDocRef = await addDoc(usersRef, newUserProfile);
+      // Use non-blocking write with contextual error handling
+      const newUserDocRef = await addDoc(usersRef, newUserProfile).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: 'users',
+            operation: 'create',
+            requestResourceData: newUserProfile,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw new Error("Failed to create user due to permissions.");
+      });
       return newUserDocRef.id;
+
     } else {
       const userDoc = querySnapshot.docs[0];
       const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
-      await setDoc(userDoc.ref, { quizAttempts: newAttemptCount }, { merge: true });
+      
+      // Use non-blocking write with contextual error handling
+      setDoc(userDoc.ref, { quizAttempts: newAttemptCount }, { merge: true }).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+            path: userDoc.ref.path,
+            operation: 'update',
+            requestResourceData: { quizAttempts: newAttemptCount },
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        throw new Error("Failed to update user due to permissions.");
+      });
       return userDoc.id;
     }
   };
   
-  const handleFinish = useCallback(async () => {
+  const handleFinish = async () => {
     if (!allAnswered) {
       toast({
         title: "Cuestionario incompleto",
@@ -106,8 +136,20 @@ export function QuizContainer() {
             totalScore,
             createdAt: serverTimestamp(),
         };
-
-        await addDoc(collection(firestore, 'quizResults'), quizResult);
+        
+        const resultsCollection = collection(firestore, 'quizResults');
+        
+        // Use non-blocking write with contextual error handling
+        await addDoc(resultsCollection, quizResult).catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+                path: 'quizResults',
+                operation: 'create',
+                requestResourceData: quizResult,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            // Re-throw to be caught by the outer try-catch
+            throw new Error("Failed to save quiz results due to permissions.");
+        });
         
         setIsFinished(true);
 
@@ -117,19 +159,17 @@ export function QuizContainer() {
         });
 
     } catch (error: any) {
-        console.error("Error al finalizar el quiz:", error);
-        
+        // This will now catch re-thrown errors from our permission handlers
         toast({
             title: "Error al Guardar",
-            description: error.message || "No se pudieron guardar los resultados. Por favor, inténtalo de nuevo.",
+            description: "No se pudieron guardar los resultados debido a un problema de permisos. Inténtalo de nuevo después de corregir el problema.",
             variant: "destructive",
         });
-
         setIsFinished(false); // Rollback UI state
     } finally {
         setIsLoading(false);
     }
-  }, [allAnswered, answers, userInfo, toast, questions, firestore]);
+  };
   
   if (!userInfo.email) {
     return (
