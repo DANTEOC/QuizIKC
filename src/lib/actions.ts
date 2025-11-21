@@ -50,25 +50,31 @@ async function findOrCreateUser(userInfo: UserInfo): Promise<{ userId: string }>
 }
 
 /**
- * Sends an email using Resend.
+ * Sends an email using Resend, failing gracefully if the API key is not set.
  */
 async function sendEmail({ to, from, subject, html }: { to: string, from: string, subject: string, html: string }): Promise<void> {
-    if (!process.env.RESEND_API_KEY) {
+    const resendApiKey = process.env.RESEND_API_KEY;
+
+    if (!resendApiKey) {
         console.warn("RESEND_API_KEY is not set. Skipping email send.");
-        // In a real app, you might want to throw an error here
-        // but for this quiz, we'll let it fail silently.
+        // For this application, we will fail silently if the key isn't set,
+        // allowing the rest of the process (like saving to DB) to succeed.
         return; 
     }
-    const resend = new Resend(process.env.RESEND_API_KEY);
+
+    const resend = new Resend(resendApiKey);
     try {
         await resend.emails.send({ from, to, subject, html });
         console.log(`Email sent to ${to}`);
     } catch (error) {
-        console.error("Error sending email:", error);
-        // We re-throw the error so the calling function knows something went wrong.
+        console.error(`Failed to send email to ${to}:`, error);
+        // We re-throw the error so the calling function's catch block can handle it.
+        // This is important if email delivery is critical. For this quiz, we could
+        // also choose to swallow the error and just log it. Re-throwing for now.
         throw new Error(`Failed to send email to ${to}`);
     }
 }
+
 
 /**
  * A single server action to handle quiz submission.
@@ -81,9 +87,9 @@ export async function submitQuiz(input: {
   totalScore: number;
 }): Promise<void> {
   const { userInfo, answers, questions, totalScore } = input;
-  const db = getDb();
-
+  
   try {
+    const db = getDb();
     // 1. Find or create user and get their ID
     const { userId } = await findOrCreateUser(userInfo);
 
@@ -123,6 +129,8 @@ export async function submitQuiz(input: {
         })
     );
 
+    // This will now attempt to send emails but won't block the user if RESEND_API_KEY is missing.
+    // If sending fails for other reasons, it will still throw an error.
     await Promise.all([
         sendEmail({
             to: 'Jdelagarza@aeter.academy',
