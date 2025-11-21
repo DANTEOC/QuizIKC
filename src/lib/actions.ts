@@ -1,17 +1,23 @@
+
 'use server';
 
-import { initializeApp, getApp, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { initializeApp, getApps } from 'firebase-admin/app';
+import { getFirestore, Firestore } from 'firebase-admin/firestore';
 import { UserInfo, UserProfile, Answers, Question, QuizResult } from '@/lib/types';
 import { render } from '@react-email/render';
 import { ResultsEmail } from '@/emails/results-email';
 import { Resend } from 'resend';
 
-// Initialize Firebase Admin SDK if not already done
-if (!getApps().length) {
-  initializeApp(); // Use Application Default Credentials
+/**
+ * Ensures Firebase Admin is initialized and returns a Firestore instance.
+ * This function prevents race conditions by initializing only when necessary.
+ */
+function getDb(): Firestore {
+  if (!getApps().length) {
+    initializeApp(); // Use Application Default Credentials
+  }
+  return getFirestore();
 }
-const db = getFirestore();
 
 /**
  * A server-side function to find a user by email, or create a new one if not found.
@@ -20,6 +26,7 @@ const db = getFirestore();
  * @returns An object containing the user's ID.
  */
 async function findOrCreateUser(userInfo: UserInfo): Promise<{ userId: string }> {
+  const db = getDb();
   const usersRef = db.collection('users');
   const q = usersRef.where('email', '==', userInfo.email);
   const querySnapshot = await q.get();
@@ -74,6 +81,7 @@ export async function submitQuiz(input: {
   totalScore: number;
 }): Promise<void> {
   const { userInfo, answers, questions, totalScore } = input;
+  const db = getDb();
 
   try {
     // 1. Find or create user and get their ID
