@@ -25,11 +25,6 @@ export function QuizContainer() {
   const auth = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
-  const userInfoFromParams: UserInfo = useMemo(() => ({
-    nombre: searchParams.get('nombre') || 'Participante de Prueba',
-    email: searchParams.get('email') || 'test@example.com',
-  }), [searchParams]);
-
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
@@ -56,9 +51,11 @@ export function QuizContainer() {
   };
 
   const findOrCreateUser = async (userId: string, userInfo: UserInfo): Promise<string> => {
+    if (!firestore) throw new Error("Firestore is not initialized");
     const usersRef = collection(firestore, 'users');
     const q = query(usersRef, where('email', '==', userInfo.email));
     
+    // Using .catch for error handling to emit contextual errors
     const querySnapshot = await getDocs(q).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: 'users',
@@ -69,23 +66,24 @@ export function QuizContainer() {
     });
 
     if (querySnapshot.empty) {
-        const newUserProfile: Omit<UserProfile, 'id'> = {
-            email: userInfo.email,
-            nombre: userInfo.nombre,
-            quizAttempts: 1,
-        };
-        const userDocRef = doc(firestore, 'users', userId);
-        
-        await setDoc(userDocRef, newUserProfile).catch(serverError => {
-            const permissionError = new FirestorePermissionError({
-                path: `users/${userId}`,
-                operation: 'create',
-                requestResourceData: newUserProfile,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-            throw new Error("Failed to create user due to permissions.");
-        });
-        return userId;
+      const newUserProfile: Omit<UserProfile, 'id'> = {
+        email: userInfo.email,
+        nombre: userInfo.nombre,
+        quizAttempts: 1,
+      };
+      const userDocRef = doc(firestore, 'users', userId);
+      
+      // Use setDoc with the user's UID as the document ID
+      await setDoc(userDocRef, newUserProfile).catch(serverError => {
+          const permissionError = new FirestorePermissionError({
+              path: `users/${userId}`,
+              operation: 'create',
+              requestResourceData: newUserProfile,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+          throw new Error("Failed to create user profile due to permissions.");
+      });
+      return userId;
     } else {
       const userDoc = querySnapshot.docs[0];
       const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
@@ -104,7 +102,7 @@ export function QuizContainer() {
   };
   
   const handleFinish = async () => {
-    if (!allAnswered) {
+    if (!allAnswered || !firestore) {
       toast({
         title: "Cuestionario incompleto",
         description: "Debes responder a todas las preguntas para finalizar.",
@@ -125,10 +123,9 @@ export function QuizContainer() {
     
     setIsLoading(true);
 
-    // Use authenticated user's info as the source of truth
     const currentUserInfo: UserInfo = {
       email: user.email,
-      nombre: user.displayName || userInfoFromParams.nombre, // Fallback to param name
+      nombre: user.displayName || searchParams.get('nombre') || 'Participante Anónimo',
     };
 
     try {
@@ -182,6 +179,11 @@ export function QuizContainer() {
     }
   };
   
+  const userInfoFromParams = useMemo(() => ({
+    nombre: searchParams.get('nombre') || 'Participante de Prueba',
+    email: searchParams.get('email') || 'test@example.com',
+  }), [searchParams]);
+
   if (!userInfoFromParams.email && !auth.currentUser) {
     return (
       <div className="flex items-center justify-center min-h-screen text-center">
