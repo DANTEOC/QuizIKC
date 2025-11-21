@@ -9,12 +9,18 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, get, list: if false;
-      allow create, update: if true;
+      // Allow authenticated users to query the users collection
+      allow list: if request.auth != null;
+      // Allow users to read, create, or update their own profile
+      allow get, create, update: if request.auth != null && request.auth.uid == userId;
+      // Deny reads of other user profiles and all deletes
+      allow read, delete: if false;
     }
     
     match /quizResults/{resultId} {
-      allow create: if true;
+      // Allow any authenticated user to create a new quiz result
+      allow create: if request.auth != null;
+      // Deny all other operations
       allow read, update, delete: if false;
     }
   }
