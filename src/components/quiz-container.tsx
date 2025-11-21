@@ -12,7 +12,8 @@ import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { sendQuizResultsEmail } from '@/lib/email';
 
 export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -89,7 +90,7 @@ export function QuizContainer() {
       const userDoc = querySnapshot.docs[0];
       const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
       
-      setDoc(userDoc.ref, { quizAttempts: newAttemptCount }, { merge: true }).catch(serverError => {
+      await updateDoc(userDoc.ref, { quizAttempts: newAttemptCount }).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: userDoc.ref.path,
             operation: 'update',
@@ -153,6 +154,13 @@ export function QuizContainer() {
             errorEmitter.emit('permission-error', permissionError);
             throw new Error("Failed to save quiz results due to permissions.");
         });
+
+        // After successfully saving, send the emails
+        await sendQuizResultsEmail({
+          userInfo: currentUserInfo,
+          totalScore: totalScore,
+          answers: answers,
+        });
         
         setIsFinished(true);
 
@@ -162,9 +170,10 @@ export function QuizContainer() {
         });
 
     } catch (error: any) {
+        console.error("Error finishing quiz:", error);
         toast({
             title: "Error al Guardar",
-            description: "No se pudieron guardar los resultados. Revisa los permisos e inténtalo de nuevo.",
+            description: error.message || "No se pudieron guardar los resultados. Revisa los permisos e inténtalo de nuevo.",
             variant: "destructive",
         });
         setIsFinished(false);
@@ -173,7 +182,7 @@ export function QuizContainer() {
     }
   };
   
-  if (!userInfoFromParams.email) {
+  if (!userInfoFromParams.email && !auth.currentUser) {
     return (
       <div className="flex items-center justify-center min-h-screen text-center">
         <Card className="w-full max-w-md mx-auto">
