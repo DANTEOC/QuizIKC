@@ -15,7 +15,7 @@ import {
   interface ResultsEmailProps {
     name: string;
     totalScore: number;
-    questionsAndAnswers: { text: string; answer: number | string }[];
+    questionsAndAnswers: { text: string; answer: string }[];
     forAdmin: boolean;
     userInfo?: {
         nombre: string;

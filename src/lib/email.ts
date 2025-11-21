@@ -27,7 +27,7 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
 
   const questionsAndAnswers = questions.map(q => ({
     text: q.text,
-    answer: answers[q.id] || 'Sin respuesta',
+    answer: (answers[q.id] || 'Sin respuesta').toString(),
   }));
 
   try {
