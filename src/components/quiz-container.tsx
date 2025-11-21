@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useCallback } from 'react';
@@ -21,11 +22,9 @@ export function QuizContainer() {
   const searchParams = useSearchParams();
   const firestore = useFirestore();
   const auth = useAuth();
-
-
   const [isLoading, setIsLoading] = useState(false);
 
-  const userInfo: UserInfo = useMemo(() => ({
+  const userInfoFromParams: UserInfo = useMemo(() => ({
     nombre: searchParams.get('nombre') || 'Participante de Prueba',
     email: searchParams.get('email') || 'test@example.com',
   }), [searchParams]);
@@ -55,18 +54,16 @@ export function QuizContainer() {
     }
   };
 
-  const findOrCreateUser = async (userId: string): Promise<string> => {
+  const findOrCreateUser = async (userId: string, userInfo: UserInfo): Promise<string> => {
     const usersRef = collection(firestore, 'users');
     const q = query(usersRef, where('email', '==', userInfo.email));
     
-    // Using .catch for error handling to emit contextual errors
     const querySnapshot = await getDocs(q).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: 'users',
             operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
-        // Throw a new error to be caught by the calling function's catch block
         throw new Error("Failed to query users due to permissions.");
     });
 
@@ -78,7 +75,6 @@ export function QuizContainer() {
         };
         const userDocRef = doc(firestore, 'users', userId);
         
-        // Use setDoc with the user's UID as the document ID
         await setDoc(userDocRef, newUserProfile).catch(serverError => {
             const permissionError = new FirestorePermissionError({
                 path: `users/${userId}`,
@@ -93,7 +89,6 @@ export function QuizContainer() {
       const userDoc = querySnapshot.docs[0];
       const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
       
-      // Use non-blocking write with contextual error handling
       setDoc(userDoc.ref, { quizAttempts: newAttemptCount }, { merge: true }).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: userDoc.ref.path,
@@ -118,7 +113,7 @@ export function QuizContainer() {
     }
     
     const user = auth.currentUser;
-    if (!user) {
+    if (!user || !user.email) {
        toast({
         title: "Usuario no autenticado",
         description: "Debes iniciar sesión para guardar tus resultados.",
@@ -129,13 +124,19 @@ export function QuizContainer() {
     
     setIsLoading(true);
 
+    // Use authenticated user's info as the source of truth
+    const currentUserInfo: UserInfo = {
+      email: user.email,
+      nombre: user.displayName || userInfoFromParams.nombre, // Fallback to param name
+    };
+
     try {
-        const userId = await findOrCreateUser(user.uid);
+        const userId = await findOrCreateUser(user.uid, currentUserInfo);
         const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
 
         const quizResult: Omit<QuizResult, 'id'> = {
             userId,
-            userInfo,
+            userInfo: currentUserInfo,
             answers,
             totalScore,
             createdAt: serverTimestamp(),
@@ -143,7 +144,6 @@ export function QuizContainer() {
         
         const resultsCollection = collection(firestore, 'quizResults');
         
-        // Use non-blocking write with contextual error handling
         await addDoc(resultsCollection, quizResult).catch(serverError => {
             const permissionError = new FirestorePermissionError({
                 path: 'quizResults',
@@ -151,7 +151,6 @@ export function QuizContainer() {
                 requestResourceData: quizResult,
             });
             errorEmitter.emit('permission-error', permissionError);
-            // Re-throw to be caught by the outer try-catch
             throw new Error("Failed to save quiz results due to permissions.");
         });
         
@@ -163,19 +162,18 @@ export function QuizContainer() {
         });
 
     } catch (error: any) {
-        // This will now catch re-thrown errors from our permission handlers
         toast({
             title: "Error al Guardar",
             description: "No se pudieron guardar los resultados. Revisa los permisos e inténtalo de nuevo.",
             variant: "destructive",
         });
-        setIsFinished(false); // Rollback UI state
+        setIsFinished(false);
     } finally {
         setIsLoading(false);
     }
   };
   
-  if (!userInfo.email) {
+  if (!userInfoFromParams.email) {
     return (
       <div className="flex items-center justify-center min-h-screen text-center">
         <Card className="w-full max-w-md mx-auto">
