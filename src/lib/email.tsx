@@ -9,22 +9,18 @@ interface SendEmailParams {
   userInfo: UserInfo;
   totalScore: number;
   answers: Answers;
+  resendApiKey?: string;
 }
 
 const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
 
-export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: SendEmailParams) {
-  const resendApiKey = process.env.RESEND_API_KEY;
-
+export async function sendQuizResultsEmail({ userInfo, totalScore, answers, resendApiKey }: SendEmailParams) {
   if (!resendApiKey) {
-    // Esta advertencia es clave para depurar. Si aparece, significa que la API Key no se cargó.
-    console.warn('ADVERTENCIA: La variable de entorno RESEND_API_KEY no está configurada. No se enviarán correos.');
-    // No detenemos la ejecución, pero no se podrá enviar.
+    console.warn('ADVERTENCIA: La clave API de Resend no fue proporcionada. No se enviarán correos.');
     return;
   }
   
   try {
-    // Usamos una importación dinámica para que Resend no cause problemas en entornos donde no se usa.
     const { Resend } = await import('resend');
     const resend = new Resend(resendApiKey);
 
@@ -69,6 +65,5 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
     console.log('Correos enviados exitosamente a usuario y admin.');
   } catch (error) {
     console.error('Error al intentar enviar los correos con Resend:', error);
-    // No relanzamos el error para no afectar la experiencia del usuario si solo falla el envío de email.
   }
 }
