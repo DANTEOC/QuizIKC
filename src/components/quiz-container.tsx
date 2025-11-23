@@ -12,7 +12,7 @@ import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
 import { sendQuizResultsEmail } from '@/lib/email';
 
 export function QuizContainer() {
@@ -190,7 +190,12 @@ export function QuizContainer() {
 
   if (isFinished) {
     const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
-    return <QuizSummary totalScore={totalScore} isLoading={isLoading} />;
+    return <QuizSummary 
+      totalScore={totalScore} 
+      isLoading={isLoading} 
+      userName={userInfoFromParams.nombre}
+      userEmail={userInfoFromParams.email}
+    />;
   }
 
   return (

@@ -6,12 +6,24 @@ import Link from 'next/link';
 type QuizSummaryProps = {
   totalScore: number;
   isLoading: boolean;
+  userName: string | null;
+  userEmail: string | null;
 };
 
-export function QuizSummary({ totalScore, isLoading }: QuizSummaryProps) {
+export function QuizSummary({ totalScore, isLoading, userName, userEmail }: QuizSummaryProps) {
 
   const handleRedirect = () => {
-    window.location.href = 'https://www.javierdelagarza.online/dkcompletado';
+    const baseUrl = 'https://www.javierdelagarza.online/dkcompletado';
+    const params = new URLSearchParams();
+    if (userName) {
+      params.append('nombre', userName);
+    }
+    if (userEmail) {
+      params.append('email', userEmail);
+    }
+    
+    const finalUrl = `${baseUrl}?${params.toString()}`;
+    window.location.href = finalUrl;
   };
 
   if (isLoading) {
