@@ -31,7 +31,7 @@ export function QuizContainer() {
   }), [searchParams]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
-  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
+  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount, questions.length]);
 
   const handleNext = useCallback(() => {
     if (currentQuestionIndex < questions.length - 1) {
@@ -41,11 +41,10 @@ export function QuizContainer() {
 
   const handleAnswerSelect = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    setTimeout(() => {
-      if (currentQuestionIndex < questions.length - 1) {
-        handleNext();
-      }
-    }, 150);
+    // Eliminado el setTimeout para evitar condiciones de carrera y asegurar la actualización del estado.
+    if (currentQuestionIndex < questions.length - 1) {
+      handleNext();
+    }
   };
 
   const handlePrevious = () => {
