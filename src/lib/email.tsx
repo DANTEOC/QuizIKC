@@ -11,7 +11,7 @@ interface SendEmailParams {
   answers: Answers;
 }
 
-const ADMIN_EMAIL = 'jdelagarza@aeter.academy';
+const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
 
 export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: SendEmailParams) {
   const resendApiKey = process.env.RESEND_API_KEY;
