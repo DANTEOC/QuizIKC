@@ -1,4 +1,3 @@
-
 'use server';
 
 import { render } from '@react-email/render';
@@ -22,7 +21,7 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
     return;
   }
   
-  // Use dynamic import for Resend to avoid build issues
+  // Use dynamic import for Resend to avoid build issues in edge runtimes
   const { Resend } = await import('resend');
   const resend = new Resend(resendApiKey);
 

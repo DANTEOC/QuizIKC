@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { sendQuizResultsEmail } from '@/lib/email';
+import { sendQuizResultsEmail } from '@/lib/email.tsx';
 
 export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -22,7 +22,7 @@ export function QuizContainer() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
-  const auth = useAuth();
+  const { currentUser: user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
@@ -46,7 +46,7 @@ export function QuizContainer() {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
+      setCurrentQuestionIndex(prev => prev + 1);
     }
   };
 
@@ -55,14 +55,13 @@ export function QuizContainer() {
     const usersRef = collection(firestore, 'users');
     const q = query(usersRef, where('email', '==', userInfo.email));
     
-    // Using .catch for error handling to emit contextual errors
     const querySnapshot = await getDocs(q).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: 'users',
             operation: 'list',
         });
         errorEmitter.emit('permission-error', permissionError);
-        throw new Error("Failed to query users due to permissions.");
+        throw permissionError;
     });
 
     if (querySnapshot.empty) {
@@ -73,7 +72,6 @@ export function QuizContainer() {
       };
       const userDocRef = doc(firestore, 'users', userId);
       
-      // Use setDoc with the user's UID as the document ID
       await setDoc(userDocRef, newUserProfile).catch(serverError => {
           const permissionError = new FirestorePermissionError({
               path: `users/${userId}`,
@@ -81,7 +79,7 @@ export function QuizContainer() {
               requestResourceData: newUserProfile,
           });
           errorEmitter.emit('permission-error', permissionError);
-          throw new Error("Failed to create user profile due to permissions.");
+          throw permissionError;
       });
       return userId;
     } else {
@@ -95,7 +93,7 @@ export function QuizContainer() {
             requestResourceData: { quizAttempts: newAttemptCount },
         });
         errorEmitter.emit('permission-error', permissionError);
-        throw new Error("Failed to update user due to permissions.");
+        throw permissionError;
       });
       return userDoc.id;
     }
@@ -111,7 +109,6 @@ export function QuizContainer() {
       return;
     }
     
-    const user = auth.currentUser;
     if (!user || !user.email) {
        toast({
         title: "Usuario no autenticado",
@@ -149,7 +146,7 @@ export function QuizContainer() {
                 requestResourceData: quizResult,
             });
             errorEmitter.emit('permission-error', permissionError);
-            throw new Error("Failed to save quiz results due to permissions.");
+            throw permissionError;
         });
 
         // After successfully saving, send the emails
@@ -167,6 +164,7 @@ export function QuizContainer() {
         });
 
     } catch (error: any) {
+        // The permission error is thrown by the listener, but we can still log and toast
         console.error("Error finishing quiz:", error);
         toast({
             title: "Error al Guardar",
@@ -184,7 +182,7 @@ export function QuizContainer() {
     email: searchParams.get('email') || 'test@example.com',
   }), [searchParams]);
 
-  if (!userInfoFromParams.email && !auth.currentUser) {
+  if (!userInfoFromParams.email && !user) {
     return (
       <div className="flex items-center justify-center min-h-screen text-center">
         <Card className="w-full max-w-md mx-auto">
