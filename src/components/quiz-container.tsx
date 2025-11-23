@@ -144,13 +144,11 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
             errorEmitter.emit('permission-error', permissionError);
         });
 
-        const resendApiKey = process.env.RESEND_API_KEY;
-
+        // La función sendQuizResultsEmail ahora lee la API key por sí misma en el servidor.
         await sendQuizResultsEmail({
           userInfo: currentUserInfo,
           totalScore: totalScore,
           answers: answers,
-          resendApiKey: resendApiKey
         });
         
         setIsFinished(true);
