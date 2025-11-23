@@ -11,7 +11,7 @@ import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { sendQuizResultsEmail } from '@/lib/email';
 
@@ -22,7 +22,6 @@ export function QuizContainer() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const firestore = useFirestore();
-  const { currentUser: user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   // Obtener nombre y email de los parámetros de la URL.
@@ -61,14 +60,8 @@ export function QuizContainer() {
     const usersRef = collection(firestore, 'users');
     const q = query(usersRef, where('email', '==', userInfo.email));
     
-    const querySnapshot = await getDocs(q).catch(serverError => {
-        const permissionError = new FirestorePermissionError({
-            path: 'users',
-            operation: 'list',
-        });
-        errorEmitter.emit('permission-error', permissionError);
-        throw permissionError;
-    });
+    // As this query is now public, we remove the auth-dependent error handling for list
+    const querySnapshot = await getDocs(q);
 
     if (querySnapshot.empty) {
       const newUserProfile: Omit<UserProfile, 'id'> = {
@@ -131,8 +124,8 @@ export function QuizContainer() {
       nombre: userInfoFromParams.nombre,
     };
 
-    // Usar el UID del usuario autenticado si existe, sino un ID genérico basado en el email.
-    const effectiveUserId = user?.uid || currentUserInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
+    // Generate a consistent user ID from the email.
+    const effectiveUserId = currentUserInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
 
     try {
         const userId = await findOrCreateUser(effectiveUserId, currentUserInfo);
