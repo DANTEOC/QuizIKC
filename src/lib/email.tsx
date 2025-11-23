@@ -26,7 +26,7 @@ async function getResendApiKey(): Promise<string | null> {
     return cachedApiKey;
   }
 
-  // Opción 1: Intentar desde variable de entorno (inyectada por apphosting.yaml)
+  // Opción 1: Intentar desde variable de entorno
   const envVarApiKey = process.env.RESEND_API_KEY;
   if (envVarApiKey) {
       console.log("Se obtuvo la RESEND_API_KEY desde la variable de entorno.");
@@ -34,7 +34,7 @@ async function getResendApiKey(): Promise<string | null> {
       return cachedApiKey;
   }
 
-  // Opción 2: Si la variable de entorno no está, buscarla directamente en Secret Manager.
+  // Opción 2: Si no, buscarla directamente en Secret Manager.
   console.warn(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
   
   try {
@@ -52,6 +52,7 @@ async function getResendApiKey(): Promise<string | null> {
     console.error("Error DETALLADO al intentar acceder al Secret Manager:", error);
   }
   
+  // Si ambas opciones fallan, retornamos null.
   return null;
 }
 
@@ -59,6 +60,7 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
   const resendApiKey = await getResendApiKey();
 
   if (!resendApiKey) {
+    // Este mensaje solo debería aparecer si AMBOS métodos fallan.
     console.error(`ERROR CRÍTICO: No se pudo obtener la RESEND_API_KEY desde Secret Manager ni desde las variables de entorno. No se pueden enviar correos.`);
     return;
   }
