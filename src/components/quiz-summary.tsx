@@ -11,7 +11,7 @@ type QuizSummaryProps = {
 export function QuizSummary({ totalScore, isLoading }: QuizSummaryProps) {
 
   const handleRedirect = () => {
-    window.location.href = 'https://www.javierdelagarza.com/dkcompletado';
+    window.location.href = 'https://www.javierdelagarza.online/dkcompletado';
   };
 
   if (isLoading) {
