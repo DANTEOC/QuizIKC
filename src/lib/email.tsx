@@ -26,7 +26,7 @@ async function getResendApiKey(): Promise<string | null> {
     return cachedApiKey;
   }
 
-  // Opción 1: Intentar desde variable de entorno
+  // Opción 1: Intentar desde variable de entorno (inyectada por apphosting.yaml)
   const envVarApiKey = process.env.RESEND_API_KEY;
   if (envVarApiKey) {
       console.log("Se obtuvo la RESEND_API_KEY desde la variable de entorno.");
@@ -34,9 +34,9 @@ async function getResendApiKey(): Promise<string | null> {
       return cachedApiKey;
   }
 
+  // Opción 2: Si la variable de entorno no está, buscarla directamente en Secret Manager.
   console.warn(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
   
-  // Opción 2: Obtenerla desde Secret Manager
   try {
     const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
     const [version] = await secretManagerClient.accessSecretVersion({ name });
