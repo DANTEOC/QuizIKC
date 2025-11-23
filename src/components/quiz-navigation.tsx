@@ -39,7 +39,7 @@ export function QuizNavigation({
           su estado deshabilitado y el tooltip comunican la acción requerida. */}
       <div className={cn("flex", { "opacity-0 invisible": !isLastQuestion })}>
         <TooltipProvider>
-          <Tooltip open={isLastQuestion && !allAnswered ? true : undefined} delayDuration={0}>
+          <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
               {/* El div contenedor es necesario para que el tooltip funcione cuando el botón está deshabilitado */}
               <div tabIndex={0}> 
