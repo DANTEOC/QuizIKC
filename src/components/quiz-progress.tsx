@@ -12,7 +12,7 @@ export function QuizProgress({ currentQuestionNumber, totalQuestions, value }: Q
         <div className="flex justify-between items-center text-sm font-medium text-primary">
           <p>Pregunta {currentQuestionNumber} de {totalQuestions}</p>
         </div>
-        <Progress value={value} className="w-full h-3 bg-primary/20" />
+        <Progress value={value} className="w-full h-3" />
         <p className="text-right text-lg font-bold text-primary font-body">{Math.round(value)}%</p>
       </div>
     );
