@@ -50,7 +50,7 @@ export function QuizContainer() {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev + 1);
+      setCurrentQuestionIndex(prev => prev - 1);
     }
   };
 
@@ -59,7 +59,6 @@ export function QuizContainer() {
     const usersRef = collection(firestore, 'users');
     const q = query(usersRef, where('email', '==', userInfo.email));
     
-    // As this query is now public, we remove the auth-dependent error handling for list
     const querySnapshot = await getDocs(q);
 
     if (querySnapshot.empty) {
@@ -70,7 +69,7 @@ export function QuizContainer() {
       };
       const userDocRef = doc(firestore, 'users', userId);
       
-      await setDoc(userDocRef, newUserProfile).catch(serverError => {
+      setDoc(userDocRef, newUserProfile).catch(serverError => {
           const permissionError = new FirestorePermissionError({
               path: `users/${userId}`,
               operation: 'create',
@@ -83,7 +82,7 @@ export function QuizContainer() {
       const userDoc = querySnapshot.docs[0];
       const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
       
-      await updateDoc(userDoc.ref, { quizAttempts: newAttemptCount }).catch(serverError => {
+      updateDoc(userDoc.ref, { quizAttempts: newAttemptCount }).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: userDoc.ref.path,
             operation: 'update',
@@ -138,7 +137,7 @@ export function QuizContainer() {
         
         const resultsCollection = collection(firestore, 'quizResults');
         
-        await addDoc(resultsCollection, quizResult).catch(serverError => {
+        addDoc(resultsCollection, quizResult).catch(serverError => {
             const permissionError = new FirestorePermissionError({
                 path: 'quizResults',
                 operation: 'create',
@@ -165,7 +164,7 @@ export function QuizContainer() {
         console.error("Error finishing quiz:", error);
         toast({
             title: "Error al Guardar",
-            description: error.message || "No se pudieron guardar los resultados. Revisa los permisos e inténtalo de nuevo.",
+            description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
             variant: "destructive",
         });
         setIsFinished(false);
