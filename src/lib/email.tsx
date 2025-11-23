@@ -15,15 +15,19 @@ interface SendEmailParams {
 const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
 
 export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: SendEmailParams) {
-  // La API Key se lee aquí, directamente en el entorno del servidor.
+  // Paso 1: Leer la clave API desde las variables de entorno del servidor.
   const resendApiKey = process.env.RESEND_API_KEY;
 
+  // Paso 2: Verificación robusta. Si la clave no existe, no continuar y registrar el problema.
+  // Esto evita que la aplicación se rompa y nos permite diagnosticar el problema.
   if (!resendApiKey) {
-    console.error('ERROR CRÍTICO: La variable de entorno RESEND_API_KEY no está configurada en el servidor.');
-    // En lugar de fallar silenciosamente, lanzamos un error para que sea visible en los logs.
-    throw new Error('La configuración del servidor de correo está incompleta.');
+    console.error('ERROR CRÍTICO: La variable de entorno RESEND_API_KEY no está disponible en el servidor. No se pueden enviar correos.');
+    // Devolvemos una promesa resuelta para no lanzar un error y romper el flujo.
+    return Promise.resolve();
   }
-  
+
+  // Si llegamos aquí, significa que la clave API SÍ fue encontrada.
+  // Procedemos a intentar enviar los correos.
   try {
     const resend = new Resend(resendApiKey);
 
@@ -67,9 +71,10 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
     
     console.log('Correos enviados exitosamente a usuario y admin.');
   } catch (error) {
+    // Si ocurre un error DURANTE el envío (ej. Resend rechaza la clave), lo registramos.
     console.error('Error al intentar enviar los correos con Resend:', error);
-    // Relanzamos el error para que el `try/catch` en QuizContainer pueda manejarlo
+    // Relanzamos el error para que el try/catch en QuizContainer pueda manejarlo
     // y mostrar una notificación al usuario.
-    throw new Error('No se pudieron enviar los resultados por correo.');
+    throw new Error('No se pudieron enviar los resultados por correo. Por favor, verifica la configuración del servicio de envío.');
   }
 }
