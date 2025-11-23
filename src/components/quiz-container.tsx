@@ -12,7 +12,7 @@ import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
 import { sendQuizResultsEmail } from '@/lib/email';
 
 export function QuizContainer() {
