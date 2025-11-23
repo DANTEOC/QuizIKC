@@ -1,19 +1,20 @@
-'use client';
-import { Suspense } from 'react';
 import { QuizContainer } from '@/components/quiz-container';
 
-// Este componente permite que QuizContainer acceda a los searchParams
-function QuizPageContent() {
-  return <QuizContainer />;
-}
+// Esta página ahora es un Server Component.
+// Recibe los searchParams directamente del servidor.
+export default function QuizPage({
+  searchParams,
+}: {
+  searchParams: { [key: string]: string | string[] | undefined };
+}) {
+  // Extraemos nombre y email de los searchParams
+  const nombre = searchParams?.nombre as string | undefined;
+  const email = searchParams?.email as string | undefined;
 
-export default function QuizPage() {
   return (
     <main className="min-h-screen w-full bg-background text-foreground flex flex-col items-center justify-center p-4 sm:p-6 md:p-8">
-      {/* Suspense es necesario porque QuizContainer usa useSearchParams */}
-      <Suspense fallback={<div className="flex items-center justify-center min-h-screen">Cargando...</div>}>
-        <QuizPageContent />
-      </Suspense>
+      {/* Pasamos nombre y email como props al QuizContainer */}
+      <QuizContainer nombre={nombre} email={email} />
     </main>
   );
 }

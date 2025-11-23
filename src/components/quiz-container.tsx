@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { questions } from '@/lib/questions';
 import type { Answers, UserInfo, QuizResult, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
@@ -15,19 +14,23 @@ import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
 import { sendQuizResultsEmail } from '@/lib/email';
 
-export function QuizContainer() {
+type QuizContainerProps = {
+  nombre?: string;
+  email?: string;
+};
+
+export function QuizContainer({ nombre, email }: QuizContainerProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
   const { toast } = useToast();
-  const searchParams = useSearchParams();
   const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
 
-  const userInfoFromParams = useMemo(() => ({
-    nombre: searchParams.get('nombre'),
-    email: searchParams.get('email'),
-  }), [searchParams]);
+  const userInfo = useMemo(() => ({
+    nombre: nombre,
+    email: email,
+  }), [nombre, email]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
@@ -40,9 +43,9 @@ export function QuizContainer() {
 
   const handleAnswerSelect = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    if (currentQuestionIndex < questions.length - 1) {
-      handleNext();
-    }
+      if (currentQuestionIndex < questions.length - 1) {
+        handleNext();
+      }
   };
 
   const handlePrevious = () => {
@@ -100,7 +103,7 @@ export function QuizContainer() {
       return;
     }
     
-    if (!firestore || !userInfoFromParams.email || !userInfoFromParams.nombre) {
+    if (!firestore || !userInfo.email || !userInfo.nombre) {
        toast({
         title: "Información de usuario incompleta",
         description: "No se encontró el nombre o correo electrónico. Por favor, vuelve al paso anterior.",
@@ -112,8 +115,8 @@ export function QuizContainer() {
     setIsLoading(true);
 
     const currentUserInfo: UserInfo = {
-      email: userInfoFromParams.email,
-      nombre: userInfoFromParams.nombre,
+      email: userInfo.email,
+      nombre: userInfo.nombre,
     };
 
     const effectiveUserId = currentUserInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
@@ -167,7 +170,7 @@ export function QuizContainer() {
     }
   };
   
-  if (!userInfoFromParams.email || !userInfoFromParams.nombre) {
+  if (!userInfo.email || !userInfo.nombre) {
     return (
       <div className="flex items-center justify-center min-h-screen text-center">
         <Card className="w-full max-w-md mx-auto">
@@ -190,8 +193,8 @@ export function QuizContainer() {
     return <QuizSummary 
       totalScore={totalScore} 
       isLoading={isLoading} 
-      userName={userInfoFromParams.nombre}
-      userEmail={userInfoFromParams.email}
+      userName={userInfo.nombre}
+      userEmail={userInfo.email}
     />;
   }
 
