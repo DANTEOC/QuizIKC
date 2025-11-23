@@ -36,7 +36,7 @@ export function QuizNavigation({
         Anterior
       </Button>
 
-      <div className={cn("flex", { "opacity-0 invisible": !showFinishButton })}>
+      <div className={cn("flex", { "opacity-0 invisible": !isLastQuestion })}>
           <TooltipProvider>
               <Tooltip delayDuration={0}>
                   <TooltipTrigger asChild>
