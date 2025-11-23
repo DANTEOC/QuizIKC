@@ -15,10 +15,8 @@ interface SendEmailParams {
 
 const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
 const SECRET_NAME = 'RESEND_API_KEY';
-// Tu ID de proyecto de Google Cloud, visible en la configuración del proyecto de Firebase.
 const PROJECT_ID = 'studio-8252597378-40218'; 
 
-// Esta variable se cacheará entre ejecuciones de la función en el mismo contenedor
 let cachedApiKey: string | null = null;
 const secretManagerClient = new SecretManagerServiceClient();
 
@@ -28,7 +26,7 @@ async function getResendApiKey(): Promise<string | null> {
     return cachedApiKey;
   }
 
-  // Comprobamos si la variable de entorno está disponible (método preferido por App Hosting)
+  // Opción 1: Intentar obtener la clave desde la variable de entorno (inyectada por apphosting.yaml)
   const envVarApiKey = process.env.RESEND_API_KEY;
   if (envVarApiKey) {
       console.log("Se obtuvo la RESEND_API_KEY desde la variable de entorno.");
@@ -36,6 +34,7 @@ async function getResendApiKey(): Promise<string | null> {
       return cachedApiKey;
   }
 
+  // Opción 2: Si la variable de entorno no existe, obtenerla directamente desde Secret Manager.
   console.warn(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
   
   try {
@@ -43,19 +42,19 @@ async function getResendApiKey(): Promise<string | null> {
     const [version] = await secretManagerClient.accessSecretVersion({ name });
 
     const payload = version.payload?.data?.toString();
-    if (!payload) {
-      console.error(`Error al obtener el secreto: El payload del secreto "${SECRET_NAME}" está vacío.`);
-      return null;
+    if (payload) {
+      console.log("Se obtuvo la RESEND_API_KEY directamente desde Secret Manager.");
+      cachedApiKey = payload; // Guardamos la clave en caché para futuras ejecuciones
+      return cachedApiKey;
+    } else {
+        // Este caso es muy raro, pero es bueno tenerlo
+        console.error(`Error al obtener el secreto: El secreto "${SECRET_NAME}" existe pero no tiene contenido (payload vacío).`);
+        return null;
     }
-    
-    console.log("Se obtuvo la RESEND_API_KEY directamente desde Secret Manager.");
-    cachedApiKey = payload; // Guardamos la clave en caché para futuras ejecuciones
-    return cachedApiKey;
-
   } catch (error) {
     console.error(`Error crítico al acceder al Secret Manager para obtener "${SECRET_NAME}":`, error);
-    // El error más común aquí es de PERMISOS (PERMISSION_DENIED).
-    // Esto confirmaría que la cuenta de servicio necesita el rol "Secret Manager Secret Accessor".
+    // Si llegamos aquí, es muy probable que sea un error de PERMISOS.
+    // La cuenta de servicio necesita el rol "Secret Manager Secret Accessor".
     return null;
   }
 }
