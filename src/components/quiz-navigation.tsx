@@ -35,13 +35,10 @@ export function QuizNavigation({
         Anterior
       </Button>
 
-      {/* El botón Finalizar ahora siempre es visible en la última pregunta, 
-          su estado deshabilitado y el tooltip comunican la acción requerida. */}
-      <div className={cn("flex", { "opacity-0 invisible": !isLastQuestion })}>
+      {isLastQuestion && (
         <TooltipProvider>
           <Tooltip delayDuration={0}>
             <TooltipTrigger asChild>
-              {/* El div contenedor es necesario para que el tooltip funcione cuando el botón está deshabilitado */}
               <div tabIndex={0}> 
                 <Button
                   size="lg"
@@ -63,14 +60,14 @@ export function QuizNavigation({
                 </Button>
               </div>
             </TooltipTrigger>
-            {isLastQuestion && !allAnswered && (
+            {!allAnswered && (
               <TooltipContent>
                 <p>Debes responder a todas las preguntas para finalizar.</p>
               </TooltipContent>
             )}
           </Tooltip>
         </TooltipProvider>
-      </div>
+      )}
     </div>
   );
 }

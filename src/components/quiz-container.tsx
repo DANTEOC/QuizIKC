@@ -31,7 +31,6 @@ export function QuizContainer() {
   }), [searchParams]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
-  const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
   const handleNext = useCallback(() => {
@@ -51,7 +50,7 @@ export function QuizContainer() {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
+      setCurrentQuestionIndex(prev => prev + 1);
     }
   };
 
@@ -78,7 +77,6 @@ export function QuizContainer() {
               requestResourceData: newUserProfile,
           });
           errorEmitter.emit('permission-error', permissionError);
-          throw permissionError;
       });
       return userId;
     } else {
@@ -92,7 +90,6 @@ export function QuizContainer() {
             requestResourceData: { quizAttempts: newAttemptCount },
         });
         errorEmitter.emit('permission-error', permissionError);
-        throw permissionError;
       });
       return userDoc.id;
     }
@@ -148,7 +145,6 @@ export function QuizContainer() {
                 requestResourceData: quizResult,
             });
             errorEmitter.emit('permission-error', permissionError);
-            throw permissionError;
         });
 
         // Después de guardar, envía los correos.
@@ -194,6 +190,7 @@ export function QuizContainer() {
   }
 
   const currentQuestion = questions[currentQuestionIndex];
+  const progress = ((answeredCount) / questions.length) * 100;
 
   if (isFinished) {
     const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
@@ -211,6 +208,7 @@ export function QuizContainer() {
       <QuizProgress
         currentQuestionNumber={currentQuestionIndex + 1}
         totalQuestions={questions.length}
+        value={progress}
       />
 
       <QuestionCard
