@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuth, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { sendQuizResultsEmail } from '@/lib/email.tsx';
+import { sendQuizResultsEmail } from '@/lib/email';
 
 export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -24,6 +24,12 @@ export function QuizContainer() {
   const firestore = useFirestore();
   const { currentUser: user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Obtener nombre y email de los parámetros de la URL.
+  const userInfoFromParams = useMemo(() => ({
+    nombre: searchParams.get('nombre'),
+    email: searchParams.get('email'),
+  }), [searchParams]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const progress = useMemo(() => ((currentQuestionIndex + 1) / questions.length) * 100, [currentQuestionIndex]);
@@ -46,7 +52,7 @@ export function QuizContainer() {
 
   const handlePrevious = () => {
     if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev + 1);
+      setCurrentQuestionIndex(prev => prev - 1);
     }
   };
 
@@ -100,7 +106,7 @@ export function QuizContainer() {
   };
   
   const handleFinish = async () => {
-    if (!allAnswered || !firestore) {
+    if (!allAnswered) {
       toast({
         title: "Cuestionario incompleto",
         description: "Debes responder a todas las preguntas para finalizar.",
@@ -109,10 +115,10 @@ export function QuizContainer() {
       return;
     }
     
-    if (!user || !user.email) {
+    if (!firestore || !userInfoFromParams.email || !userInfoFromParams.nombre) {
        toast({
-        title: "Usuario no autenticado",
-        description: "Debes iniciar sesión para guardar tus resultados.",
+        title: "Información de usuario incompleta",
+        description: "No se encontró el nombre o correo electrónico. Por favor, vuelve al paso anterior.",
         variant: "destructive",
       });
       return;
@@ -121,12 +127,15 @@ export function QuizContainer() {
     setIsLoading(true);
 
     const currentUserInfo: UserInfo = {
-      email: user.email,
-      nombre: user.displayName || searchParams.get('nombre') || 'Participante Anónimo',
+      email: userInfoFromParams.email,
+      nombre: userInfoFromParams.nombre,
     };
 
+    // Usar el UID del usuario autenticado si existe, sino un ID genérico basado en el email.
+    const effectiveUserId = user?.uid || currentUserInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
+
     try {
-        const userId = await findOrCreateUser(user.uid, currentUserInfo);
+        const userId = await findOrCreateUser(effectiveUserId, currentUserInfo);
         const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
 
         const quizResult: Omit<QuizResult, 'id'> = {
@@ -149,7 +158,7 @@ export function QuizContainer() {
             throw permissionError;
         });
 
-        // After successfully saving, send the emails
+        // Después de guardar, envía los correos.
         await sendQuizResultsEmail({
           userInfo: currentUserInfo,
           totalScore: totalScore,
@@ -164,7 +173,6 @@ export function QuizContainer() {
         });
 
     } catch (error: any) {
-        // The permission error is thrown by the listener, but we can still log and toast
         console.error("Error finishing quiz:", error);
         toast({
             title: "Error al Guardar",
@@ -177,19 +185,14 @@ export function QuizContainer() {
     }
   };
   
-  const userInfoFromParams = useMemo(() => ({
-    nombre: searchParams.get('nombre') || 'Participante de Prueba',
-    email: searchParams.get('email') || 'test@example.com',
-  }), [searchParams]);
-
-  if (!userInfoFromParams.email && !user) {
+  if (!userInfoFromParams.email || !userInfoFromParams.nombre) {
     return (
       <div className="flex items-center justify-center min-h-screen text-center">
         <Card className="w-full max-w-md mx-auto">
             <CardHeader>
-                <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Error: Email no encontrado</CardTitle>
+                <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Error: Faltan datos</CardTitle>
                 <CardDescription className="font-body text-primary">
-                    No pudimos encontrar tu dirección de correo electrónico. Por favor, regresa a la página anterior e inténtalo de nuevo.
+                    No pudimos encontrar tu nombre o dirección de correo. Por favor, regresa a la página anterior e inténtalo de nuevo.
                 </CardDescription>
             </CardHeader>
         </Card>
@@ -218,7 +221,7 @@ export function QuizContainer() {
       />
 
       <QuestionCard
-        key={currentQuestion.id} // This forces the component to remount
+        key={currentQuestion.id}
         question={currentQuestion}
         currentAnswer={answers[currentQuestion.id]}
         onAnswerSelect={handleAnswerSelect}
