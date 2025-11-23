@@ -1,4 +1,4 @@
-// Carga las variables de entorno del archivo .env
+// Carga las variables de entorno del archivo .env en TODOS los entornos
 require('dotenv').config({ path: './.env' });
 
 import type {NextConfig} from 'next';
