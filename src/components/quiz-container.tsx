@@ -24,7 +24,6 @@ export function QuizContainer() {
   const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
 
-  // Obtener nombre y email de los parámetros de la URL.
   const userInfoFromParams = useMemo(() => ({
     nombre: searchParams.get('nombre'),
     email: searchParams.get('email'),
@@ -117,7 +116,6 @@ export function QuizContainer() {
       nombre: userInfoFromParams.nombre,
     };
 
-    // Generate a consistent user ID from the email, removing invalid chars.
     const effectiveUserId = currentUserInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
 
     try {
@@ -143,7 +141,6 @@ export function QuizContainer() {
             errorEmitter.emit('permission-error', permissionError);
         });
 
-        // Después de guardar, envía los correos.
         await sendQuizResultsEmail({
           userInfo: currentUserInfo,
           totalScore: totalScore,
