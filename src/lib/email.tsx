@@ -26,7 +26,7 @@ async function getResendApiKey(): Promise<string | null> {
     return cachedApiKey;
   }
 
-  // Opción 1: Intentar desde variable de entorno (inyectada por apphosting.yaml)
+  // Opción 1: Intentar desde variable de entorno
   const envVarApiKey = process.env.RESEND_API_KEY;
   if (envVarApiKey) {
       console.log("Se obtuvo la RESEND_API_KEY desde la variable de entorno.");
@@ -36,7 +36,7 @@ async function getResendApiKey(): Promise<string | null> {
 
   console.warn(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
   
-  // Opción 2: Si la variable de entorno no existe, obtenerla directamente desde Secret Manager.
+  // Opción 2: Obtenerla desde Secret Manager
   try {
     const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
     const [version] = await secretManagerClient.accessSecretVersion({ name });
@@ -52,7 +52,6 @@ async function getResendApiKey(): Promise<string | null> {
     console.error("Error DETALLADO al intentar acceder al Secret Manager:", error);
   }
   
-  // Si ambos métodos fallan, retornamos null.
   return null;
 }
 
@@ -82,7 +81,7 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
         />
     );
     await resend.emails.send({
-      from: 'Javier de la Garza <brujula@javierdelagarza.com>',
+      from: 'Javier de la Garza <dk@javierdelagarza.online>',
       to: [userInfo.email],
       subject: 'Tus Resultados del Diagnóstico de Coherencia',
       html: userEmailHtml,
@@ -99,7 +98,7 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
         />
     );
     await resend.emails.send({
-      from: 'Notificación de Quiz <brujula@javierdelagarza.com>',
+      from: 'Notificación de Quiz <dk@javierdelagarza.online>',
       to: [ADMIN_EMAIL],
       subject: `Nuevo Resultado de Quiz: ${userInfo.nombre}`,
       html: adminEmailHtml,
