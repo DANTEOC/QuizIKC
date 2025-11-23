@@ -12,7 +12,7 @@ import { QuizSummary } from './quiz-summary';
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { sendQuizResultsEmail } from '@/lib/email';
 
 export function QuizContainer() {
@@ -31,7 +31,7 @@ export function QuizContainer() {
   }), [searchParams]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
-  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount, questions.length]);
+  const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
   const handleNext = useCallback(() => {
     if (currentQuestionIndex < questions.length - 1) {
@@ -41,7 +41,6 @@ export function QuizContainer() {
 
   const handleAnswerSelect = (questionId: number, answer: number) => {
     setAnswers(prev => ({ ...prev, [questionId]: answer }));
-    // Eliminado el setTimeout para evitar condiciones de carrera y asegurar la actualización del estado.
     if (currentQuestionIndex < questions.length - 1) {
       handleNext();
     }
@@ -79,13 +78,12 @@ export function QuizContainer() {
       return userId;
     } else {
       const userDoc = querySnapshot.docs[0];
-      const newAttemptCount = (userDoc.data().quizAttempts || 0) + 1;
       
-      updateDoc(userDoc.ref, { quizAttempts: newAttemptCount }).catch(serverError => {
+      updateDoc(userDoc.ref, { quizAttempts: increment(1) }).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: userDoc.ref.path,
             operation: 'update',
-            requestResourceData: { quizAttempts: newAttemptCount },
+            requestResourceData: { quizAttempts: 'increment(1)' },
         });
         errorEmitter.emit('permission-error', permissionError);
       });
@@ -228,3 +226,5 @@ export function QuizContainer() {
     </div>
   );
 }
+
+    
