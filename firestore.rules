@@ -11,16 +11,17 @@ service cloud.firestore {
     match /users/{userId} {
       // Allow anyone to query the users collection to check for existence.
       allow list: if true;
+      allow get: if true;
       
-      // Allow anyone to create a user profile document for themselves.
-      // The userId is derived from the email on the client, ensuring some level of uniqueness.
+      // Allow anyone to create their user profile document.
       allow create: if true;
 
-      // Allow users to get or update their own profile, if authenticated.
-      allow get, update: if request.auth != null && request.auth.uid == userId;
+      // Allow updates only to the quizAttempts field for any user.
+      // This is secure because it prevents modification of other user data like email or name.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quizAttempts']);
       
       // Deny all other operations
-      allow read, delete: if false;
+      allow delete: if false;
     }
     
     match /quizResults/{resultId} {

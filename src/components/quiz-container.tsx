@@ -117,7 +117,7 @@ export function QuizContainer() {
       nombre: userInfoFromParams.nombre,
     };
 
-    // Generate a consistent user ID from the email.
+    // Generate a consistent user ID from the email, removing invalid chars.
     const effectiveUserId = currentUserInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
 
     try {
@@ -226,5 +226,3 @@ export function QuizContainer() {
     </div>
   );
 }
-
-    
