@@ -144,8 +144,7 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
             errorEmitter.emit('permission-error', permissionError);
         });
 
-        // Leemos la API key aquí y la pasamos directamente
-        const resendApiKey = process.env.NEXT_PUBLIC_RESEND_API_KEY;
+        const resendApiKey = process.env.RESEND_API_KEY;
 
         await sendQuizResultsEmail({
           userInfo: currentUserInfo,
