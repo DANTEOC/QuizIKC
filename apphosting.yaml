@@ -5,3 +5,7 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+  # Define the environment variables and secrets required by the backend.
+  environment:
+    - variable: RESEND_API_KEY
+      secret: RESEND_API_KEY
