@@ -1,3 +1,4 @@
+
 'use server';
 
 import { render } from '@react-email/render';
@@ -21,12 +22,11 @@ let cachedApiKey: string | null = null;
 const secretManagerClient = new SecretManagerServiceClient();
 
 async function getResendApiKey(): Promise<string | null> {
-  // Si ya tenemos la clave en caché, la usamos para no llamar a Secret Manager cada vez
   if (cachedApiKey) {
     return cachedApiKey;
   }
 
-  // Opción 1: Intentar obtener la clave desde la variable de entorno (inyectada por apphosting.yaml)
+  // Opción 1: Intentar desde variable de entorno (inyectada por apphosting.yaml)
   const envVarApiKey = process.env.RESEND_API_KEY;
   if (envVarApiKey) {
       console.log("Se obtuvo la RESEND_API_KEY desde la variable de entorno.");
@@ -34,9 +34,9 @@ async function getResendApiKey(): Promise<string | null> {
       return cachedApiKey;
   }
 
-  // Opción 2: Si la variable de entorno no existe, obtenerla directamente desde Secret Manager.
   console.warn(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
   
+  // Opción 2: Si la variable de entorno no existe, obtenerla directamente desde Secret Manager.
   try {
     const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
     const [version] = await secretManagerClient.accessSecretVersion({ name });
@@ -44,19 +44,16 @@ async function getResendApiKey(): Promise<string | null> {
     const payload = version.payload?.data?.toString();
     if (payload) {
       console.log("Se obtuvo la RESEND_API_KEY directamente desde Secret Manager.");
-      cachedApiKey = payload; // Guardamos la clave en caché para futuras ejecuciones
+      cachedApiKey = payload;
       return cachedApiKey;
-    } else {
-        // Este caso es muy raro, pero es bueno tenerlo
-        console.error(`Error al obtener el secreto: El secreto "${SECRET_NAME}" existe pero no tiene contenido (payload vacío).`);
-        return null;
     }
   } catch (error) {
-    console.error(`Error crítico al acceder al Secret Manager para obtener "${SECRET_NAME}":`, error);
-    // Si llegamos aquí, es muy probable que sea un error de PERMISOS.
-    // La cuenta de servicio necesita el rol "Secret Manager Secret Accessor".
-    return null;
+    // ¡CAMBIO CLAVE! Imprimimos el error específico de Google Cloud.
+    console.error("Error DETALLADO al intentar acceder al Secret Manager:", error);
   }
+  
+  // Si ambos métodos fallan, retornamos null.
+  return null;
 }
 
 export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: SendEmailParams) {
@@ -64,7 +61,6 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
 
   if (!resendApiKey) {
     console.error(`ERROR CRÍTICO: No se pudo obtener la RESEND_API_KEY desde Secret Manager ni desde las variables de entorno. No se pueden enviar correos.`);
-    // No lanzamos un error para no romper la app, pero el log nos dirá qué pasó.
     return;
   }
 
@@ -112,6 +108,5 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
     console.log('Correos enviados exitosamente a usuario y admin.');
   } catch (error) {
     console.error('Error al intentar enviar los correos con Resend:', error);
-    // No relanzamos el error para no afectar la experiencia del usuario.
   }
 }
