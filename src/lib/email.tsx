@@ -5,6 +5,7 @@ import { ResultsEmail } from '@/emails/results-email';
 import { questions } from '@/lib/questions';
 import type { Answers, UserInfo } from '@/lib/types';
 import { Resend } from 'resend';
+import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
 
 interface SendEmailParams {
   userInfo: UserInfo;
@@ -13,21 +14,61 @@ interface SendEmailParams {
 }
 
 const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
+const SECRET_NAME = 'RESEND_API_KEY';
+// Tu ID de proyecto de Google Cloud, visible en la configuración del proyecto de Firebase.
+const PROJECT_ID = 'studio-8252597378-40218'; 
 
-export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: SendEmailParams) {
-  // Paso 1: Leer la clave API desde las variables de entorno del servidor.
-  const resendApiKey = process.env.RESEND_API_KEY;
+// Esta variable se cacheará entre ejecuciones de la función en el mismo contenedor
+let cachedApiKey: string | null = null;
+const secretManagerClient = new SecretManagerServiceClient();
 
-  // Paso 2: Verificación robusta. Si la clave no existe, no continuar y registrar el problema.
-  // Esto evita que la aplicación se rompa y nos permite diagnosticar el problema.
-  if (!resendApiKey) {
-    console.error('ERROR CRÍTICO: La variable de entorno RESEND_API_KEY no está disponible en el servidor. No se pueden enviar correos.');
-    // Devolvemos una promesa resuelta para no lanzar un error y romper el flujo.
-    return Promise.resolve();
+async function getResendApiKey(): Promise<string | null> {
+  // Si ya tenemos la clave en caché, la usamos para no llamar a Secret Manager cada vez
+  if (cachedApiKey) {
+    return cachedApiKey;
   }
 
-  // Si llegamos aquí, significa que la clave API SÍ fue encontrada.
-  // Procedemos a intentar enviar los correos.
+  // Comprobamos si la variable de entorno está disponible (método preferido por App Hosting)
+  const envVarApiKey = process.env.RESEND_API_KEY;
+  if (envVarApiKey) {
+      console.log("Se obtuvo la RESEND_API_KEY desde la variable de entorno.");
+      cachedApiKey = envVarApiKey;
+      return cachedApiKey;
+  }
+
+  console.warn(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
+  
+  try {
+    const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
+    const [version] = await secretManagerClient.accessSecretVersion({ name });
+
+    const payload = version.payload?.data?.toString();
+    if (!payload) {
+      console.error(`Error al obtener el secreto: El payload del secreto "${SECRET_NAME}" está vacío.`);
+      return null;
+    }
+    
+    console.log("Se obtuvo la RESEND_API_KEY directamente desde Secret Manager.");
+    cachedApiKey = payload; // Guardamos la clave en caché para futuras ejecuciones
+    return cachedApiKey;
+
+  } catch (error) {
+    console.error(`Error crítico al acceder al Secret Manager para obtener "${SECRET_NAME}":`, error);
+    // El error más común aquí es de PERMISOS (PERMISSION_DENIED).
+    // Esto confirmaría que la cuenta de servicio necesita el rol "Secret Manager Secret Accessor".
+    return null;
+  }
+}
+
+export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: SendEmailParams) {
+  const resendApiKey = await getResendApiKey();
+
+  if (!resendApiKey) {
+    console.error(`ERROR CRÍTICO: No se pudo obtener la RESEND_API_KEY desde Secret Manager ni desde las variables de entorno. No se pueden enviar correos.`);
+    // No lanzamos un error para no romper la app, pero el log nos dirá qué pasó.
+    return;
+  }
+
   try {
     const resend = new Resend(resendApiKey);
 
@@ -71,10 +112,7 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
     
     console.log('Correos enviados exitosamente a usuario y admin.');
   } catch (error) {
-    // Si ocurre un error DURANTE el envío (ej. Resend rechaza la clave), lo registramos.
     console.error('Error al intentar enviar los correos con Resend:', error);
-    // Relanzamos el error para que el try/catch en QuizContainer pueda manejarlo
-    // y mostrar una notificación al usuario.
-    throw new Error('No se pudieron enviar los resultados por correo. Por favor, verifica la configuración del servicio de envío.');
+    // No relanzamos el error para no afectar la experiencia del usuario.
   }
 }
