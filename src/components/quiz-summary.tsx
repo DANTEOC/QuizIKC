@@ -13,7 +13,7 @@ type QuizSummaryProps = {
 export function QuizSummary({ totalScore, isLoading, userName, userEmail }: QuizSummaryProps) {
 
   const handleRedirect = () => {
-    const baseUrl = 'https://www.javierdelagarza.online/dkcompletado';
+    const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
     const params = new URLSearchParams();
     if (userName) {
       params.append('nombre', userName);
