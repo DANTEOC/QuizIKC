@@ -1,3 +1,4 @@
+
 'use server';
 
 import nodemailer from 'nodemailer';
@@ -63,16 +64,17 @@ async function getEmailTransporter(): Promise<nodemailer.Transporter> {
 const getEmailStyles = () => `
   <style>
     body { background-color: #f6f9fc; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif; }
-    .container { background-color: #ffffff; margin: 0 auto; padding: 20px 0 48px; border: 1px solid #e6ebf1; border-radius: 5px; }
+    .container { background-color: #ffffff; margin: 0 auto; padding: 20px 0 48px; border: 1px solid #e6ebf1; border-radius: 5px; max-width: 600px; }
     .heading { font-family: 'Cormorant Garamond', serif; color: #C9A15F; font-size: 28px; font-weight: 600; text-align: center; margin: 30px 0; }
-    .subheading { font-family: 'Cormorant Garamond', serif; color: #454545; font-size: 22px; font-weight: 600; text-align: center; margin: 20px 0; }
+    .subheading { font-family: 'Cormorant Garamond', serif; color: #454545; font-size: 22px; font-weight: 600; text-align: left; margin: 20px 0; padding: 0 20px; }
     .paragraph { color: #525f7f; font-size: 16px; line-height: 24px; text-align: left; padding: 0 20px; }
     .scoreText { text-align: center; font-size: 18px; font-weight: bold; color: #454545; }
-    .button { background-color: #C9A15F; border-radius: 3px; color: #fff; font-size: 16px; text-decoration: none; text-align: center; display: inline-block; padding: 12px 20px; margin: 20px auto; }
+    .button { background-color: #C9A15F; border-radius: 3px; color: #fff !important; font-size: 16px; text-decoration: none; text-align: center; display: inline-block; padding: 12px 20px; margin: 20px auto; }
     .footer { color: #8898aa; font-size: 12px; line-height: 16px; text-align: center; }
     .qaBlock { margin-bottom: 16px; padding: 0 20px; }
     .questionText { font-size: 14px; color: #333; margin: 0 0 4px 0; }
     .answerText { font-size: 14px; color: #555; margin: 0; font-weight: bold; }
+    .list-item { margin-bottom: 15px; }
     hr { border-color: #e6ebf1; margin: 20px 0; }
   </style>
 `;
@@ -93,21 +95,22 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
         <head>${getEmailStyles()}</head>
         <body style="background-color: #f6f9fc;">
           <div class="container">
-            <h1 class="heading">Diagnóstico de Coherencia</h1>
-            <p class="paragraph">Hola ${userInfo.nombre},</p>
-            <p class="paragraph">Gracias por completar el Diagnóstico de Coherencia. A continuación, te compartimos un resumen de tus resultados y el siguiente paso recomendado.</p>
-            <div style="padding: 0 20px;">
-              <h2 class="subheading">Resumen de Puntuación</h2>
-              <p class="scoreText">Puntuación Final: <strong>${totalScore}</strong></p>
+            <p class="paragraph">Hola ${userInfo.nombre}, hemos recibido el Diagnóstico del Indice Kairológico de Coherencia que completaste, y la puntuación final que tienes es: <strong>${totalScore}</strong>.</p>
+            
+            <h2 class="subheading">¿Qué sigue?</h2>
+            <div class="paragraph">
+                <div class="list-item">1.- <strong>Javier recibe y revisa tus resultados</strong><br/>Cuando termines el cuestionario, Javier recibirá automáticamente tus respuestas y comenzará a preparar tu reporte personalizado.</div>
+                <div class="list-item">2.- <strong>Recibirás un correo para agendar tu sesión 1 a 1</strong><br/>Una vez que Javier tenga listo tu reporte, te enviará un correo con:<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;  2.1 - el resumen de tus resultados<br/>
+                &nbsp;&nbsp;&nbsp;&nbsp;  2.2 - y un enlace para que elijas el horario de tu sesión individual de 30 minutos.</div>
+                <div class="list-item">3.- <strong>Sesión 1 a 1: Conversación y claridad</strong><br/>En la sesión revisarán juntos tu Índice, pondrán en palabras lo que estás viviendo por dentro y trazarán tus siguientes pasos.<br/>Ahí Javier te presentará, si resuena contigo, el proceso <strong>“En busca de Kairós”</strong> como camino de acompañamiento.</div>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px;">
+              <a href="https://www.javierdelagarza.online" class="button">Diagnóstico Kairológico</a>
             </div>
             <hr />
-            <div style="text-align: center;">
-              <h2 class="subheading">¿Listo para el siguiente paso?</h2>
-              <p class="paragraph">Ahora que tienes tus resultados, el siguiente paso es tener una conversación para explorarlos en profundidad.</p>
-              <a href="https://tidycal.com/javierdelagarza/cita" class="button">Agendar mi cita con Javier de la Garza</a>
-            </div>
-            <hr />
-            <p class="footer">Javier De La Garza - Brújula Kairológica</p>
+            <p class="footer">Javier De La Garza - Diagnostico Kairológico</p>
           </div>
         </body>
       </html>
@@ -119,7 +122,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
         <head>${getEmailStyles()}</head>
         <body style="background-color: #f6f9fc;">
           <div class="container">
-            <h1 class="heading">Diagnóstico de Coherencia</h1>
+            <h1 class="heading">Diagnóstico Kairológico de Coherencia</h1>
             <p class="paragraph">Un usuario ha completado el diagnóstico. Aquí están los detalles:</p>
             <hr/>
             <div>
@@ -138,7 +141,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
               `).join('')}
             </div>
             <hr />
-            <p class="footer">Javier De La Garza - Brújula Kairológica</p>
+            <p class="footer">Javier De La Garza - Diagnóstico Kairológico</p>
           </div>
         </body>
       </html>
@@ -147,18 +150,18 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
     const userPromise = emailTransporter.sendMail({
       from: `"Javier De La Garza" <${await getSecret('SMTP_USER')}>`,
       to: userInfo.email,
-      subject: 'Tus Resultados del Diagnóstico de Coherencia',
+      subject: 'Diagnóstico del Índice Kairológico de Coherencia',
       html: userEmailHtml,
     });
 
     const adminPromise = emailTransporter.sendMail({
       from: `"Diagnóstico Kairológico" <${await getSecret('SMTP_USER')}>`,
       to: adminEmail,
-      subject: `Nuevo Resultado de Quiz: ${userInfo.nombre}`,
+      subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
       html: adminEmailHtml,
     });
 
-    const [userResponse, adminResponse] = await Promise.all([userPromise, adminPromise]);
+    await Promise.all([userPromise, adminPromise]);
 
   } catch (error: any) {
     console.error('Error catastrófico al intentar enviar los correos con Nodemailer:', error);
