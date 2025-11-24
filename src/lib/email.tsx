@@ -26,17 +26,15 @@ async function getResendApiKey(): Promise<string | null> {
     return cachedApiKey;
   }
 
-  // Opción 1: Intentar desde variable de entorno (el método preferido por App Hosting)
-  const envVarApiKey = process.env.RESEND_API_KEY;
-  if (envVarApiKey) {
+  // Opción 1: Intentar desde variable de entorno (App Hosting)
+  if (process.env.RESEND_API_KEY) {
       console.log("Se obtuvo la RESEND_API_KEY desde la variable de entorno.");
-      cachedApiKey = envVarApiKey;
+      cachedApiKey = process.env.RESEND_API_KEY;
       return cachedApiKey;
   }
 
-  // Opción 2: Si la variable de entorno falla, buscarla directamente en Secret Manager.
+  // Opción 2: Si no, buscarla directamente en Secret Manager.
   console.log(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
-  
   try {
     const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
     const [version] = await secretManagerClient.accessSecretVersion({ name });
@@ -47,11 +45,9 @@ async function getResendApiKey(): Promise<string | null> {
       return cachedApiKey;
     }
   } catch (error) {
-    // Ya sabemos que es un error de permisos, no es necesario llenar los logs.
-    console.error("Error al intentar acceder al Secret Manager. Probablemente sea un problema de permisos.");
+    console.error("Error DETALLADO al intentar acceder al Secret Manager:", error);
   }
   
-  // Si ambas opciones fallan, retornamos null.
   return null;
 }
 
@@ -80,12 +76,14 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
             forAdmin={false}
         />
     );
-    await resend.emails.send({
+    const userEmailResponse = await resend.emails.send({
       from: 'Javier de la Garza <dk@javierdelagarza.online>',
       to: [userInfo.email],
       subject: 'Tus Resultados del Diagnóstico de Coherencia',
       html: userEmailHtml,
     });
+    console.log("Respuesta de Resend (usuario):", JSON.stringify(userEmailResponse, null, 2));
+
 
     // Preparar y enviar email al admin
     const adminEmailHtml = render(
@@ -97,15 +95,22 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
             userInfo={userInfo}
         />
     );
-    await resend.emails.send({
+    const adminEmailResponse = await resend.emails.send({
       from: 'Notificación de Quiz <dk@javierdelagarza.online>',
       to: [ADMIN_EMAIL],
       subject: `Nuevo Resultado de Quiz: ${userInfo.nombre}`,
       html: adminEmailHtml,
     });
+    console.log("Respuesta de Resend (admin):", JSON.stringify(adminEmailResponse, null, 2));
     
-    console.log('Correos enviados exitosamente a usuario y admin.');
+    // Si alguna de las respuestas tiene un error, regístralo.
+    if (userEmailResponse.error || adminEmailResponse.error) {
+        console.error("Uno o más correos tuvieron un error al ser enviados por Resend.");
+    } else {
+        console.log('Correos procesados por Resend exitosamente.');
+    }
+
   } catch (error) {
-    console.error('Error al intentar enviar los correos con Resend:', error);
+    console.error('Error CATASTRÓFICO al intentar enviar los correos con Resend:', error);
   }
 }
