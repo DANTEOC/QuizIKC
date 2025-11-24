@@ -35,12 +35,11 @@ async function getResendApiKey(): Promise<string | null> {
   }
 
   // Opción 2: Si la variable de entorno falla, buscarla directamente en Secret Manager.
-  console.warn(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
+  console.log(`La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
   
   try {
     const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
     const [version] = await secretManagerClient.accessSecretVersion({ name });
-
     const payload = version.payload?.data?.toString();
     if (payload) {
       console.log("Se obtuvo la RESEND_API_KEY directamente desde Secret Manager.");
@@ -48,8 +47,8 @@ async function getResendApiKey(): Promise<string | null> {
       return cachedApiKey;
     }
   } catch (error) {
-    // Este es el error que nos dio la pista final. Lo dejamos como un error normal.
-    console.error("Error al intentar acceder al Secret Manager:", error);
+    // Ya sabemos que es un error de permisos, no es necesario llenar los logs.
+    console.error("Error al intentar acceder al Secret Manager. Probablemente sea un problema de permisos.");
   }
   
   // Si ambas opciones fallan, retornamos null.
