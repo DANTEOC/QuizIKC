@@ -1,5 +1,17 @@
-import * as React from 'react';
-
+import {
+    Body,
+    Button,
+    Container,
+    Head,
+    Hr,
+    Html,
+    Heading,
+    Preview,
+    Section,
+    Text,
+  } from '@react-email/components';
+  import * as React from 'react';
+  
   interface ResultsEmailProps {
     name: string;
     totalScore: number;
@@ -11,7 +23,80 @@ import * as React from 'react';
     };
   }
   
-  // Estilos en línea para máxima compatibilidad
+  export const ResultsEmail = ({
+    name,
+    totalScore,
+    questionsAndAnswers,
+    forAdmin,
+    userInfo,
+  }: ResultsEmailProps) => (
+    <Html>
+      <Head />
+      <Preview>Resultados del Diagnóstico de Coherencia</Preview>
+      <Body style={main}>
+        <Container style={container}>
+          <Heading style={heading}>Diagnóstico de Coherencia</Heading>
+          
+          <Text style={paragraph}>
+            Hola {name},
+          </Text>
+          <Text style={paragraph}>
+            {forAdmin
+              ? 'Un usuario ha completado el diagnóstico. Aquí están los detalles:'
+              : 'Gracias por completar el Diagnóstico de Coherencia. A continuación, te compartimos un resumen de tus resultados y el siguiente paso recomendado.'}
+          </Text>
+          
+          <Section style={summarySection}>
+            <Heading style={subheading}>Resumen de Puntuación</Heading>
+            <Text style={scoreText}>Puntuación Final: <strong>{totalScore}</strong></Text>
+          </Section>
+
+          {!forAdmin && (
+            <>
+                <Hr style={hr} />
+                <Section style={{textAlign: 'center'}}>
+                    <Heading style={subheading}>¿Listo para el siguiente paso?</Heading>
+                    <Text style={paragraph}>
+                        Ahora que tienes tus resultados, el siguiente paso es tener una conversación para explorarlos en profundidad.
+                    </Text>
+                    <Button
+                        style={button}
+                        href="https://tidycal.com/javierdelagarza/cita"
+                    >
+                        Agendar mi cita con Javier de la Garza
+                    </Button>
+                </Section>
+            </>
+          )}
+  
+          {forAdmin && (
+            <>
+              <Hr style={hr} />
+              <Section>
+                <Heading style={subheading}>Información del Usuario</Heading>
+                <Text style={userInfoText}><strong>Nombre:</strong> {userInfo?.nombre}</Text>
+                <Text style={userInfoText}><strong>Email:</strong> {userInfo?.email}</Text>
+              </Section>
+              <Hr style={hr} />
+              <Section>
+                <Heading style={subheading}>Respuestas Detalladas</Heading>
+                {questionsAndAnswers.map((item, index) => (
+                  <div key={index} style={qaBlock}>
+                    <Text style={questionText}><strong>P{index + 1}:</strong> {item.text}</Text>
+                    <Text style={answerText}><strong>Respuesta:</strong> {item.answer}</Text>
+                  </div>
+                ))}
+              </Section>
+            </>
+          )}
+          
+          <Hr style={hr} />
+          <Text style={footer}>Javier De La Garza - Brújula Kairológica</Text>
+        </Container>
+      </Body>
+    </Html>
+  );
+  
   const main = {
     backgroundColor: '#f6f9fc',
     fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif',
@@ -110,79 +195,3 @@ import * as React from 'react';
     lineHeight: '16px',
     textAlign: 'center' as const,
   };
-
-
-  export const ResultsEmail = ({
-    name,
-    totalScore,
-    questionsAndAnswers,
-    forAdmin,
-    userInfo,
-  }: ResultsEmailProps) => (
-    <html lang="es">
-      <head>
-        <title>Resultados del Diagnóstico de Coherencia</title>
-      </head>
-      <body style={main}>
-        <div style={container}>
-          <h1 style={heading}>Diagnóstico de Coherencia</h1>
-          
-          <p style={paragraph}>
-            Hola {name},
-          </p>
-          <p style={paragraph}>
-            {forAdmin
-              ? 'Un usuario ha completado el diagnóstico. Aquí están los detalles:'
-              : 'Gracias por completar el Diagnóstico de Coherencia. A continuación, te compartimos un resumen de tus resultados y el siguiente paso recomendado.'}
-          </p>
-          
-          <div style={summarySection}>
-            <h2 style={subheading}>Resumen de Puntuación</h2>
-            <p style={scoreText}>Puntuación Final: <strong>{totalScore}</strong></p>
-          </div>
-
-          {!forAdmin && (
-            <>
-                <hr style={hr} />
-                <div style={{textAlign: 'center', padding: '0 20px'}}>
-                    <h2 style={subheading}>¿Listo para el siguiente paso?</h2>
-                    <p style={paragraph}>
-                        Ahora que tienes tus resultados, el siguiente paso es tener una conversación para explorarlos en profundidad.
-                    </p>
-                    <a
-                        href="https://tidycal.com/javierdelagarza/cita"
-                        style={button}
-                    >
-                        Agendar mi cita con Javier de la Garza
-                    </a>
-                </div>
-            </>
-          )}
-  
-          {forAdmin && (
-            <>
-              <hr style={hr} />
-              <div>
-                <h2 style={subheading}>Información del Usuario</h2>
-                <p style={userInfoText}><strong>Nombre:</strong> {userInfo?.nombre}</p>
-                <p style={userInfoText}><strong>Email:</strong> {userInfo?.email}</p>
-              </div>
-              <hr style={hr} />
-              <div>
-                <h2 style={subheading}>Respuestas Detalladas</h2>
-                {questionsAndAnswers.map((item, index) => (
-                  <div key={index} style={qaBlock}>
-                    <p style={questionText}><strong>P{index + 1}:</strong> {item.text}</p>
-                    <p style={answerText}><strong>Respuesta:</strong> {item.answer}</p>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          
-          <hr style={hr} />
-          <p style={footer}>Javier De La Garza - Brújula Kairológica</p>
-        </div>
-      </body>
-    </html>
-  );

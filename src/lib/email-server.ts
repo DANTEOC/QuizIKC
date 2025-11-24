@@ -1,7 +1,7 @@
 'use server';
 
-import sgMail from '@sendgrid/mail';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { Resend } from 'resend';
+import { render } from '@react-email/render';
 import { ResultsEmail } from '@/emails/results-email';
 import { questions } from '@/lib/questions';
 import type { Answers, UserInfo } from '@/lib/types';
@@ -19,45 +19,50 @@ const PROJECT_ID = 'studio-8252597378-40218';
 
 let cachedApiKey: string | null = null;
 const secretManagerClient = new SecretManagerServiceClient();
+let resend: Resend | null = null;
 
-async function getEmailApiKey(): Promise<string> {
-  if (cachedApiKey) {
-    return cachedApiKey;
-  }
-
-  if (process.env.RESEND_API_KEY) {
-    console.log("Se obtuvo la API Key desde la variable de entorno.");
-    cachedApiKey = process.env.RESEND_API_KEY;
-    return cachedApiKey;
-  }
-
-  console.log("La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...");
-  try {
-    const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
-    const [version] = await secretManagerClient.accessSecretVersion({ name });
-    const payload = version.payload?.data?.toString();
-    if (payload) {
-      console.log("Se obtuvo la API Key directamente desde Secret Manager.");
-      cachedApiKey = payload;
-      return cachedApiKey;
+async function getEmailClient(): Promise<Resend> {
+    if (resend) {
+        return resend;
     }
-  } catch (error) {
-    console.error("Error DETALLADO al intentar acceder al Secret Manager:", error);
-  }
-  
-  throw new Error("ERROR CRÍTICO: No se pudo obtener la RESEND_API_KEY desde Secret Manager ni desde las variables de entorno. No se pueden enviar correos.");
+
+    let apiKey: string | undefined;
+
+    if (process.env.RESEND_API_KEY) {
+        console.log("Se obtuvo la API Key desde la variable de entorno.");
+        apiKey = process.env.RESEND_API_KEY;
+    } else {
+        console.log("La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...");
+        try {
+            const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
+            const [version] = await secretManagerClient.accessSecretVersion({ name });
+            const payload = version.payload?.data?.toString();
+            if (payload) {
+                console.log("Se obtuvo la RESEND_API_KEY directamente desde Secret Manager.");
+                apiKey = payload;
+            }
+        } catch (error) {
+            console.error("Error DETALLADO al intentar acceder al Secret Manager:", error);
+        }
+    }
+
+    if (!apiKey) {
+        throw new Error("ERROR CRÍTICO: No se pudo obtener la RESEND_API_KEY desde Secret Manager ni desde las variables de entorno. No se pueden enviar correos.");
+    }
+    
+    resend = new Resend(apiKey);
+    return resend;
 }
 
 export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: SendEmailParams) {
-  const apiKey = await getEmailApiKey();
-  sgMail.setApiKey(apiKey);
+  const resendClient = await getEmailClient();
 
   const questionsAndAnswers = questions.map(q => ({
     text: q.text,
     answer: (answers[q.id] || 'Sin respuesta').toString(),
   }));
 
-  const userEmailHtml = renderToStaticMarkup(
+  const userEmailHtml = render(
     <ResultsEmail
       name={userInfo.nombre}
       totalScore={totalScore}
@@ -65,7 +70,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
       forAdmin={false}
     />
   );
-  const adminEmailHtml = renderToStaticMarkup(
+  const adminEmailHtml = render(
     <ResultsEmail
       name="Admin"
       totalScore={totalScore}
@@ -74,33 +79,36 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
       userInfo={userInfo}
     />
   );
-  
-  const userMsg = {
-    to: userInfo.email,
-    from: 'dk@javierdelagarza.online', // Email verificado en SendGrid
-    subject: 'Tus Resultados del Diagnóstico de Coherencia',
-    html: userEmailHtml,
-  };
-
-  const adminMsg = {
-    to: adminEmail,
-    from: 'dk@javierdelagarza.online', // Email verificado en SendGrid
-    subject: `Nuevo Resultado de Quiz: ${userInfo.nombre}`,
-    html: adminEmailHtml,
-  };
 
   try {
-    const userPromise = sgMail.send(userMsg);
-    const adminPromise = sgMail.send(adminMsg);
-    
+    const userPromise = resendClient.emails.send({
+      from: 'dk@javierdelagarza.online',
+      to: userInfo.email,
+      subject: 'Tus Resultados del Diagnóstico de Coherencia',
+      html: userEmailHtml,
+    });
+
+    const adminPromise = resendClient.emails.send({
+      from: 'dk@javierdelagarza.online',
+      to: adminEmail,
+      subject: `Nuevo Resultado de Quiz: ${userInfo.nombre}`,
+      html: adminEmailHtml,
+    });
+
     const [userResponse, adminResponse] = await Promise.all([userPromise, adminPromise]);
 
-    console.log('Respuesta de SendGrid (usuario):', JSON.stringify(userResponse, null, 2));
-    console.log('Respuesta de SendGrid (admin):', JSON.stringify(adminResponse, null, 2));
+    if(userResponse.error || adminResponse.error) {
+        console.error("Respuesta de error de Resend (usuario):", userResponse.error);
+        console.error("Respuesta de error de Resend (admin):", adminResponse.error);
+        throw new Error("Hubo un error al enviar uno o más correos a través de Resend.");
+    }
     
-    console.log('Correos procesados por SendGrid exitosamente.');
+    console.log('Respuesta de Resend (usuario):', JSON.stringify(userResponse.data, null, 2));
+    console.log('Respuesta de Resend (admin):', JSON.stringify(adminResponse.data, null, 2));
+    
+    console.log('Correos enviados exitosamente a través de Resend.');
   } catch (error: any) {
-    console.error('Error CATASTRÓFICO al intentar enviar los correos con SendGrid:', error.response?.body || error);
+    console.error('Error CATASTRÓFICO al intentar enviar los correos con Resend:', error);
     throw new Error('Error al enviar los correos.');
   }
 }
