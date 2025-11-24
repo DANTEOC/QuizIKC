@@ -12,7 +12,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
-import { sendQuizResultsEmail } from '@/lib/email';
+import { sendEmails } from '@/lib/email-server';
+
+const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
 
 type QuizContainerProps = {
   nombre?: string;
@@ -144,11 +146,11 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
             errorEmitter.emit('permission-error', permissionError);
         });
 
-        // La función sendQuizResultsEmail ahora lee la API key por sí misma en el servidor.
-        await sendQuizResultsEmail({
+        await sendEmails({
           userInfo: currentUserInfo,
           totalScore: totalScore,
           answers: answers,
+          adminEmail: ADMIN_EMAIL
         });
         
         setIsFinished(true);
@@ -161,8 +163,8 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
     } catch (error: any) {
         console.error("Error finishing quiz:", error);
         toast({
-            title: "Error al Guardar",
-            description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
+            title: "Error al Guardar o Enviar",
+            description: error.message || "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
             variant: "destructive",
         });
         setIsFinished(false);

@@ -1,21 +1,9 @@
-
 'use server';
 
 import sgMail from '@sendgrid/mail';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { ResultsEmail } from '@/emails/results-email';
-import { questions } from '@/lib/questions';
-import type { Answers, UserInfo } from '@/lib/types';
 import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
 
-interface SendEmailParams {
-  userInfo: UserInfo;
-  totalScore: number;
-  answers: Answers;
-}
-
-const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
-const SECRET_NAME = 'RESEND_API_KEY'; // Reutilizamos el nombre del secreto
+const SECRET_NAME = 'RESEND_API_KEY';
 const PROJECT_ID = 'studio-8252597378-40218';
 
 let cachedApiKey: string | null = null;
@@ -26,15 +14,13 @@ async function getEmailApiKey(): Promise<string | null> {
     return cachedApiKey;
   }
 
-  // Opción 1: Intentar desde variable de entorno (App Hosting)
   if (process.env.RESEND_API_KEY) {
-      console.log("Se obtuvo la API Key desde la variable de entorno.");
-      cachedApiKey = process.env.RESEND_API_KEY;
-      return cachedApiKey;
+    console.log("Se obtuvo la API Key desde la variable de entorno.");
+    cachedApiKey = process.env.RESEND_API_KEY;
+    return cachedApiKey;
   }
 
-  // Opción 2: Si no, buscarla directamente en Secret Manager.
-  console.log(`La variable de entorno no se encontró. Intentando obtenerla directamente desde Secret Manager...`);
+  console.log("La variable de entorno RESEND_API_KEY no se encontró. Intentando obtenerla directamente desde Secret Manager...");
   try {
     const name = `projects/${PROJECT_ID}/secrets/${SECRET_NAME}/versions/latest`;
     const [version] = await secretManagerClient.accessSecretVersion({ name });
@@ -47,55 +33,40 @@ async function getEmailApiKey(): Promise<string | null> {
   } catch (error) {
     console.error("Error DETALLADO al intentar acceder al Secret Manager:", error);
   }
-  
+
   return null;
 }
 
-export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: SendEmailParams) {
+interface SendEmailParams {
+  userEmailHtml: string;
+  adminEmailHtml: string;
+  userEmail: string;
+  adminEmail: string;
+  userName: string;
+}
+
+export async function sendEmails({ userEmailHtml, adminEmailHtml, userEmail, adminEmail, userName }: SendEmailParams) {
   const apiKey = await getEmailApiKey();
 
   if (!apiKey) {
-    console.error(`ERROR CRÍTICO: No se pudo obtener la API Key desde Secret Manager ni desde las variables de entorno. No se pueden enviar correos.`);
-    return;
+    const errorMessage = "ERROR CRÍTICO: No se pudo obtener la RESEND_API_KEY desde Secret Manager ni desde las variables de entorno. No se pueden enviar correos.";
+    console.error(errorMessage);
+    throw new Error(errorMessage);
   }
 
   sgMail.setApiKey(apiKey);
 
-  const questionsAndAnswers = questions.map(q => ({
-    text: q.text,
-    answer: (answers[q.id] || 'Sin respuesta').toString(),
-  }));
-
-  // Crear HTML para los correos
-  const userEmailHtml = renderToStaticMarkup(
-      <ResultsEmail
-          name={userInfo.nombre}
-          totalScore={totalScore}
-          questionsAndAnswers={questionsAndAnswers}
-          forAdmin={false}
-      />
-  );
-  const adminEmailHtml = renderToStaticMarkup(
-      <ResultsEmail
-          name="Admin"
-          totalScore={totalScore}
-          questionsAndAnswers={questionsAndAnswers}
-          forAdmin={true}
-          userInfo={userInfo}
-      />
-  );
-  
   const userMsg = {
-    to: userInfo.email,
+    to: userEmail,
     from: 'dk@javierdelagarza.online', // Email verificado en SendGrid
     subject: 'Tus Resultados del Diagnóstico de Coherencia',
     html: userEmailHtml,
   };
 
   const adminMsg = {
-    to: ADMIN_EMAIL,
+    to: adminEmail,
     from: 'dk@javierdelagarza.online', // Email verificado en SendGrid
-    subject: `Nuevo Resultado de Quiz: ${userInfo.nombre}`,
+    subject: `Nuevo Resultado de Quiz: ${userName}`,
     html: adminEmailHtml,
   };
 
@@ -105,9 +76,11 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
 
     const adminResponse = await sgMail.send(adminMsg);
     console.log('Respuesta de SendGrid (admin):', JSON.stringify(adminResponse, null, 2));
-    
+
     console.log('Correos procesados por SendGrid exitosamente.');
   } catch (error: any) {
     console.error('Error CATASTRÓFICO al intentar enviar los correos con SendGrid:', error.response?.body || error);
+    // Lanza el error para que el cliente pueda saber que algo salió mal.
+    throw new Error("Failed to send emails.");
   }
 }
