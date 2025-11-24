@@ -1,3 +1,6 @@
+// This file is no longer used for email generation but is kept for reference.
+// The email HTML is now generated directly in `src/lib/email-server.ts`.
+
 import {
     Body,
     Button,

@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
-import { sendEmails } from '@/lib/email-server';
+import { sendEmailsAction } from '@/app/actions';
 
 const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
 
@@ -146,7 +146,7 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
             errorEmitter.emit('permission-error', permissionError);
         });
 
-        await sendEmails({
+        await sendEmailsAction({
           userInfo: currentUserInfo,
           totalScore: totalScore,
           answers: answers,
