@@ -114,3 +114,4 @@ export async function sendQuizResultsEmail({ userInfo, totalScore, answers }: Se
     console.error('Error CATASTRÓFICO al intentar enviar los correos con Resend:', error);
   }
 }
+
