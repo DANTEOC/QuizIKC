@@ -11,6 +11,10 @@ export type Answers = {
 export type UserInfo = {
   nombre: string;
   email: string;
+  ciudad: string;
+  pais: string;
+  genero: 'F' | 'M' | 'NB' | 'ND';
+  rangoEdad: '18_24' | '25_34' | '35_44' | '45_54' | '55_64' | '65_mas';
 };
 
 export type Category = {

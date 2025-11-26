@@ -8,34 +8,29 @@ import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
 import { QuizSummary } from './quiz-summary';
+import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
 import { sendEmailsAction } from '@/app/actions';
 
 const ADMIN_EMAIL = 'jdelagarza@aeter.academy';
 
-type QuizContainerProps = {
-  nombre?: string;
-  email?: string;
-};
-
-export function QuizContainer({ nombre, email }: QuizContainerProps) {
+export function QuizContainer() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
+  const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
 
-  const userInfo = useMemo(() => ({
-    nombre: nombre,
-    email: email,
-  }), [nombre, email]);
-
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
+
+  const handleUserInfoSubmit = (data: UserInfo) => {
+    setUserInfo(data);
+  };
 
   const handleNext = useCallback(() => {
     if (currentQuestionIndex < questions.length - 1) {
@@ -105,10 +100,10 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
       return;
     }
     
-    if (!firestore || !userInfo.email || !userInfo.nombre) {
+    if (!firestore || !userInfo) {
        toast({
         title: "Información de usuario incompleta",
-        description: "No se encontró el nombre o correo electrónico. Por favor, vuelve al paso anterior.",
+        description: "No se encontró la información del usuario.",
         variant: "destructive",
       });
       return;
@@ -116,20 +111,15 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
     
     setIsLoading(true);
 
-    const currentUserInfo: UserInfo = {
-      email: userInfo.email,
-      nombre: userInfo.nombre,
-    };
-
-    const effectiveUserId = currentUserInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
+    const effectiveUserId = userInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
 
     try {
-        const userId = await findOrCreateUser(effectiveUserId, currentUserInfo);
+        const userId = await findOrCreateUser(effectiveUserId, userInfo);
         const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
 
         const quizResult: Omit<QuizResult, 'id'> = {
             userId,
-            userInfo: currentUserInfo,
+            userInfo,
             answers,
             totalScore,
             createdAt: serverTimestamp(),
@@ -147,7 +137,7 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
         });
 
         await sendEmailsAction({
-          userInfo: currentUserInfo,
+          userInfo: userInfo,
           totalScore: totalScore,
           answers: answers,
           adminEmail: ADMIN_EMAIL
@@ -173,19 +163,8 @@ export function QuizContainer({ nombre, email }: QuizContainerProps) {
     }
   };
   
-  if (!userInfo.email || !userInfo.nombre) {
-    return (
-      <div className="flex items-center justify-center min-h-screen text-center">
-        <Card className="w-full max-w-md mx-auto">
-            <CardHeader>
-                <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Error: Faltan datos</CardTitle>
-                <CardDescription className="font-body text-primary">
-                    No pudimos encontrar tu nombre o dirección de correo. Por favor, regresa a la página anterior e inténtalo de nuevo.
-                </CardDescription>
-            </CardHeader>
-        </Card>
-      </div>
-    );
+  if (!userInfo) {
+    return <UserInfoForm onSubmit={handleUserInfoSubmit} />;
   }
 
   const currentQuestion = questions[currentQuestionIndex];

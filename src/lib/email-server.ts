@@ -79,15 +79,35 @@ const getEmailStyles = () => `
   </style>
 `;
 
+function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers: Answers): string {
+    let content = `Resultados del Diagnóstico Kairológico\n`;
+    content += `======================================\n\n`;
+    content += `Información del Usuario:\n`;
+    content += `------------------------\n`;
+    content += `Nombre: ${userInfo.nombre}\n`;
+    content += `Email: ${userInfo.email}\n`;
+    content += `Ciudad: ${userInfo.ciudad}\n`;
+    content += `País: ${userInfo.pais}\n`;
+    content += `Género: ${userInfo.genero}\n`;
+    content += `Rango de Edad: ${userInfo.rangoEdad}\n\n`;
+
+    content += `Puntuación Total: ${totalScore}\n\n`;
+
+    content += `Respuestas Detalladas:\n`;
+    content += `----------------------\n`;
+
+    questions.forEach(question => {
+        const answer = answers[question.id] || 'N/A';
+        content += `P${question.id}: ${question.text}\n`;
+        content += `Respuesta: ${answer}\n\n`;
+    });
+
+    return content;
+}
 
 export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: SendEmailParams) {
   try {
     const emailTransporter = await getEmailTransporter();
-
-    const questionsAndAnswers = questions.map(q => ({
-      text: q.text,
-      answer: (answers[q.id] || 'Sin respuesta').toString(),
-    }));
 
     // User Email HTML
     const userEmailHtml = `
@@ -116,29 +136,28 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
       </html>
     `;
 
-    // Admin Email HTML
+    // Admin Email HTML & Attachment
+    const questionsAndAnswers = questions.map(q => ({
+      text: q.text,
+      answer: (answers[q.id] || 'Sin respuesta').toString(),
+    }));
+
     const adminEmailHtml = `
       <html>
         <head>${getEmailStyles()}</head>
         <body style="background-color: #f6f9fc;">
           <div class="container">
             <h1 class="heading">Diagnóstico Kairológico de Coherencia</h1>
-            <p class="paragraph">Un usuario ha completado el diagnóstico. Aquí están los detalles:</p>
+            <p class="paragraph">Un usuario ha completado el diagnóstico. Los detalles completos se encuentran en el archivo de texto adjunto.</p>
             <hr/>
             <div>
               <h2 class="subheading">Información del Usuario</h2>
               <p class="paragraph"><strong>Nombre:</strong> ${userInfo.nombre}</p>
               <p class="paragraph"><strong>Email:</strong> ${userInfo.email}</p>
-            </div>
-            <hr/>
-             <div>
-              <h2 class="subheading">Respuestas Detalladas</h2>
-              ${questionsAndAnswers.map((item, index) => `
-                <div class="qaBlock">
-                  <p class="questionText"><strong>P${index + 1}:</strong> ${item.text}</p>
-                  <p class="answerText"><strong>Respuesta:</strong> ${item.answer}</p>
-                </div>
-              `).join('')}
+              <p class="paragraph"><strong>Ciudad:</strong> ${userInfo.ciudad}</p>
+              <p class="paragraph"><strong>País:</strong> ${userInfo.pais}</p>
+              <p class="paragraph"><strong>Género:</strong> ${userInfo.genero}</p>
+              <p class="paragraph"><strong>Rango de Edad:</strong> ${userInfo.rangoEdad}</p>
             </div>
             <hr />
             <p class="footer">Javier De La Garza - Diagnóstico Kairológico</p>
@@ -146,6 +165,8 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
         </body>
       </html>
     `;
+    
+    const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers);
 
     const userPromise = emailTransporter.sendMail({
       from: `"Javier De La Garza" <${await getSecret('SMTP_USER')}>`,
@@ -159,6 +180,13 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
       to: adminEmail,
       subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
       html: adminEmailHtml,
+      attachments: [
+          {
+              filename: `resultados_${userInfo.nombre.replace(/\s/g, '_')}.txt`,
+              content: resultsAttachment,
+              contentType: 'text/plain'
+          }
+      ]
     });
 
     await Promise.all([userPromise, adminPromise]);
