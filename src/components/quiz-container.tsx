@@ -14,7 +14,7 @@ import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
 import { sendEmailsAction } from '@/app/actions';
 
-const ADMIN_EMAIL = 'danteoliver.mx@gmail.com';
+const ADMIN_EMAIL = 'jdelagarza@aeter.academy';
 
 type QuizContainerProps = {
   nombre?: string;
