@@ -34,9 +34,19 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const [finalScore, setFinalScore] = useState<number | null>(null);
 
   useEffect(() => {
     if (initialUserInfo.nombre && initialUserInfo.email) {
+      setUserInfo({
+        ...initialUserInfo,
+        nombre: initialUserInfo.nombre,
+        email: initialUserInfo.email,
+        ciudad: '',
+        pais: '',
+        genero: 'ND',
+        rangoEdad: '18_24',
+      });
       setIsReady(true);
     }
   }, [initialUserInfo]);
@@ -46,13 +56,8 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
   const handleUserInfoSubmit = (data: Omit<UserInfo, 'nombre' | 'email'>) => {
-    if (initialUserInfo.nombre && initialUserInfo.email) {
-      setUserInfo({
-        ...initialUserInfo,
-        nombre: initialUserInfo.nombre,
-        email: initialUserInfo.email,
-        ...data,
-      });
+    if (userInfo) {
+      setUserInfo(prev => ({ ...prev!, ...data }));
     }
   };
 
@@ -140,6 +145,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     try {
         const userId = await findOrCreateUser(effectiveUserId, userInfo);
         const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
+        setFinalScore(totalScore);
 
         const quizResult: Omit<QuizResult, 'id'> = {
             userId,
@@ -200,7 +206,8 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     );
   }
 
-  if (!userInfo) {
+  // If we have the initial info, but not the rest (city, country, etc.) show the form
+  if (!userInfo?.ciudad) {
     return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={initialUserInfo.nombre} />;
   }
 
@@ -209,7 +216,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
   if (isFinished) {
     return <QuizSummary 
-      totalScore={totalScore} 
+      totalScore={finalScore ?? 0} 
       isLoading={isLoading} 
       userInfo={userInfo}
     />;
