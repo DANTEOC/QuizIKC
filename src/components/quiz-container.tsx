@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { questions } from '@/lib/questions';
 import type { Answers, UserInfo, QuizResult, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
@@ -13,10 +13,19 @@ import { useToast } from "@/hooks/use-toast";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, getDocs, addDoc, doc, setDoc, serverTimestamp, increment, updateDoc } from 'firebase/firestore';
 import { sendEmailsAction } from '@/app/actions';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Terminal } from 'lucide-react';
 
 const ADMIN_EMAIL = 'jdelagarza@aeter.academy';
 
-export function QuizContainer() {
+interface QuizContainerProps {
+    initialUserInfo: {
+        nombre: string | null;
+        email: string | null;
+    };
+}
+
+export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [isFinished, setIsFinished] = useState(false);
@@ -24,12 +33,27 @@ export function QuizContainer() {
   const { toast } = useToast();
   const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    if (initialUserInfo.nombre && initialUserInfo.email) {
+      setIsReady(true);
+    }
+  }, [initialUserInfo]);
+
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
 
-  const handleUserInfoSubmit = (data: UserInfo) => {
-    setUserInfo(data);
+  const handleUserInfoSubmit = (data: Omit<UserInfo, 'nombre' | 'email'>) => {
+    if (initialUserInfo.nombre && initialUserInfo.email) {
+      setUserInfo({
+        ...initialUserInfo,
+        nombre: initialUserInfo.nombre,
+        email: initialUserInfo.email,
+        ...data,
+      });
+    }
   };
 
   const handleNext = useCallback(() => {
@@ -163,20 +187,31 @@ export function QuizContainer() {
     }
   };
   
+  if (!isReady) {
+    return (
+        <Alert variant="destructive" className="max-w-2xl">
+            <Terminal className="h-4 w-4" />
+            <AlertTitle>Faltan Parámetros</AlertTitle>
+            <AlertDescription>
+                Por favor, asegúrate de que la URL incluya los parámetros "nombre" y "email" para poder iniciar el quiz.
+                Ejemplo: <code>?nombre=Juan&email=juan@correo.com</code>
+            </AlertDescription>
+        </Alert>
+    );
+  }
+
   if (!userInfo) {
-    return <UserInfoForm onSubmit={handleUserInfoSubmit} />;
+    return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={initialUserInfo.nombre} />;
   }
 
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((answeredCount) / questions.length) * 100;
 
   if (isFinished) {
-    const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
     return <QuizSummary 
       totalScore={totalScore} 
       isLoading={isLoading} 
-      userName={userInfo.nombre}
-      userEmail={userInfo.email}
+      userInfo={userInfo}
     />;
   }
 

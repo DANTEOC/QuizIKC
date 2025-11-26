@@ -26,25 +26,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { countries } from '@/lib/countries';
 import type { UserInfo } from '@/lib/types';
 
+// Schema for the fields we are collecting in this form
 const formSchema = z.object({
-  nombre: z.string().min(2, { message: 'El nombre debe tener al menos 2 caracteres.' }),
-  email: z.string().email({ message: 'Por favor, introduce un correo electrónico válido.' }),
   ciudad: z.string().min(2, { message: 'La ciudad debe tener al menos 2 caracteres.' }),
   pais: z.string().min(2, { message: 'Por favor, selecciona un país.' }),
   genero: z.enum(['F', 'M', 'NB', 'ND'], { required_error: 'Por favor, selecciona un género.' }),
   rangoEdad: z.enum(['18_24', '25_34', '35_44', '45_54', '55_64', '65_mas'], { required_error: 'Por favor, selecciona un rango de edad.' }),
 });
 
+// The props now include the user's name
 type UserInfoFormProps = {
-  onSubmit: (data: UserInfo) => void;
+  onSubmit: (data: Omit<UserInfo, 'nombre' | 'email'>) => void;
+  userName: string | null;
 };
 
-export function UserInfoForm({ onSubmit }: UserInfoFormProps) {
+export function UserInfoForm({ onSubmit, userName }: UserInfoFormProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      nombre: '',
-      email: '',
       ciudad: '',
       pais: '',
     },
@@ -57,7 +56,9 @@ export function UserInfoForm({ onSubmit }: UserInfoFormProps) {
   return (
     <Card className="w-full max-w-2xl">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>Bienvenido/a al Diagnóstico Kairológico</CardTitle>
+        <CardTitle className="font-headline text-2xl" style={{color: '#C9A15F'}}>
+          Hola {userName || 'participante'}, bienvenido/a al Diagnóstico Kairológico
+        </CardTitle>
         <CardDescription className="font-body text-primary">
           Antes de comenzar, por favor completa tus datos.
         </CardDescription>
@@ -66,32 +67,6 @@ export function UserInfoForm({ onSubmit }: UserInfoFormProps) {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="nombre"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nombre Completo</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Tu nombre" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Correo Electrónico</FormLabel>
-                    <FormControl>
-                      <Input placeholder="tu@correo.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <FormField
                 control={form.control}
                 name="ciudad"

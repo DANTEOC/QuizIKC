@@ -1,25 +1,27 @@
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar, Loader2 } from "lucide-react";
-import Link from 'next/link';
+import type { UserInfo } from "@/lib/types";
 
 type QuizSummaryProps = {
   totalScore: number;
   isLoading: boolean;
-  userName: string | null;
-  userEmail: string | null;
+  userInfo: UserInfo | null;
 };
 
-export function QuizSummary({ totalScore, isLoading, userName, userEmail }: QuizSummaryProps) {
+export function QuizSummary({ totalScore, isLoading, userInfo }: QuizSummaryProps) {
 
   const handleRedirect = () => {
     const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
     const params = new URLSearchParams();
-    if (userName) {
-      params.append('nombre', userName);
-    }
-    if (userEmail) {
-      params.append('email', userEmail);
+    if (userInfo) {
+      params.append('nombre', userInfo.nombre);
+      params.append('email', userInfo.email);
+      params.append('ciudad', userInfo.ciudad);
+      params.append('pais', userInfo.pais);
+      params.append('genero', userInfo.genero);
+      params.append('rangoEdad', userInfo.rangoEdad);
     }
     
     const finalUrl = `${baseUrl}?${params.toString()}`;
