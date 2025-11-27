@@ -115,7 +115,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
         <head>${getEmailStyles()}</head>
         <body style="background-color: #f6f9fc;">
           <div class="container">
-            <p class="paragraph">Hola ${userInfo.nombre}, hemos recibido el Diagnóstico del Indice Kairológico de Coherencia que completaste, y la puntuación final que tienes es: <strong>${totalScore}</strong>.</p>
+            <p class="paragraph">Hola ${userInfo.nombre}, hemos recibido el Diagnóstico del Indice Kairológico de Coherencia que completaste, la suma total de tus preguntas es: <strong>${totalScore}</strong>.</p>
             
             <h2 class="subheading">¿Qué sigue?</h2>
             <div class="paragraph">
