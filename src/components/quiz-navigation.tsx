@@ -1,7 +1,7 @@
+
 import { ArrowLeft, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 
 type QuizNavigationProps = {
   onPrevious: () => void;
@@ -49,7 +49,7 @@ export function QuizNavigation({
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Finalizando...
+                      Calculando...
                     </>
                   ) : (
                     <>

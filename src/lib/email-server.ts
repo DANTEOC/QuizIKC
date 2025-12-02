@@ -11,6 +11,7 @@ interface SendEmailParams {
   totalScore: number;
   answers: Answers;
   adminEmail: string;
+  inquietudes: string;
 }
 
 const PROJECT_ID = 'studio-8252597378-40218';
@@ -79,7 +80,7 @@ const getEmailStyles = () => `
   </style>
 `;
 
-function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers: Answers): string {
+function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers: Answers, inquietudes: string): string {
     let content = `Resultados del Diagnóstico Kairológico\n`;
     content += `======================================\n\n`;
     content += `Información del Usuario:\n`;
@@ -93,6 +94,10 @@ function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers
 
     content += `Puntuación Total: ${totalScore}\n\n`;
 
+    content += `Inquietudes del Usuario:\n`;
+    content += `------------------------\n`;
+    content += `${inquietudes || 'El usuario no dejó inquietudes.'}\n\n`;
+
     content += `Respuestas Detalladas:\n`;
     content += `----------------------\n`;
 
@@ -105,7 +110,7 @@ function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers
     return content;
 }
 
-export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: SendEmailParams) {
+export async function sendEmails({ userInfo, totalScore, answers, adminEmail, inquietudes }: SendEmailParams) {
   try {
     const emailTransporter = await getEmailTransporter();
 
@@ -137,11 +142,6 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
     `;
 
     // Admin Email HTML & Attachment
-    const questionsAndAnswers = questions.map(q => ({
-      text: q.text,
-      answer: (answers[q.id] || 'Sin respuesta').toString(),
-    }));
-
     const adminEmailHtml = `
       <html>
         <head>${getEmailStyles()}</head>
@@ -166,7 +166,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail }: 
       </html>
     `;
     
-    const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers);
+    const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers, inquietudes);
 
     const userPromise = emailTransporter.sendMail({
       from: `"Javier De La Garza" <${await getSecret('SMTP_USER')}>`,

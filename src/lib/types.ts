@@ -33,6 +33,7 @@ export type QuizResult = {
   userInfo: UserInfo;
   answers: Answers;
   totalScore: number;
+  inquietudes: string;
   createdAt: any;
 };
 

@@ -9,6 +9,7 @@ interface SendEmailParams {
   totalScore: number;
   answers: Answers;
   adminEmail: string;
+  inquietudes: string;
 }
 
 export async function sendEmailsAction(params: SendEmailParams) {

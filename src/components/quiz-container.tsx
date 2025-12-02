@@ -7,7 +7,8 @@ import type { Answers, UserInfo, QuizResult, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
-import { QuizSummary } from './quiz-summary';
+import { QuizFinalStep } from './quiz-summary';
+import { QuizFinished } from './quiz-finished';
 import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
@@ -28,18 +29,17 @@ interface QuizContainerProps {
 export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
-  const [isFinished, setIsFinished] = useState(false);
+  const [quizState, setQuizState] = useState<'info' | 'quiz' | 'final_step' | 'finished'>('info');
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
-  const [finalScore, setFinalScore] = useState<number | null>(null);
+  const [finalScore, setFinalScore] = useState<number>(0);
 
   useEffect(() => {
     if (initialUserInfo.nombre && initialUserInfo.email) {
       setUserInfo({
-        ...initialUserInfo,
         nombre: initialUserInfo.nombre,
         email: initialUserInfo.email,
         ciudad: '',
@@ -48,6 +48,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         rangoEdad: '18_24',
       });
       setIsReady(true);
+      setQuizState('info');
     }
   }, [initialUserInfo]);
 
@@ -58,6 +59,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const handleUserInfoSubmit = (data: Omit<UserInfo, 'nombre' | 'email'>) => {
     if (userInfo) {
       setUserInfo(prev => ({ ...prev!, ...data }));
+      setQuizState('quiz');
     }
   };
 
@@ -79,6 +81,20 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
       setCurrentQuestionIndex(prev => prev - 1);
     }
   };
+
+  const handleShowFinalStep = () => {
+    if (!allAnswered) {
+      toast({
+        title: "Cuestionario incompleto",
+        description: "Debes responder a todas las preguntas para finalizar.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
+    setFinalScore(totalScore);
+    setQuizState('final_step');
+  }
 
   const findOrCreateUser = async (userId: string, userInfo: UserInfo): Promise<string> => {
     if (!firestore) throw new Error("Firestore is not initialized");
@@ -119,16 +135,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     }
   };
   
-  const handleFinish = async () => {
-    if (!allAnswered) {
-      toast({
-        title: "Cuestionario incompleto",
-        description: "Debes responder a todas las preguntas para finalizar.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
+  const handleFinish = async (inquietudes: string) => {
     if (!firestore || !userInfo) {
        toast({
         title: "Información de usuario incompleta",
@@ -144,14 +151,13 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
     try {
         const userId = await findOrCreateUser(effectiveUserId, userInfo);
-        const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
-        setFinalScore(totalScore);
 
         const quizResult: Omit<QuizResult, 'id'> = {
             userId,
             userInfo,
             answers,
-            totalScore,
+            totalScore: finalScore,
+            inquietudes: inquietudes,
             createdAt: serverTimestamp(),
         };
         
@@ -168,12 +174,13 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
         await sendEmailsAction({
           userInfo: userInfo,
-          totalScore: totalScore,
+          totalScore: finalScore,
           answers: answers,
-          adminEmail: ADMIN_EMAIL
+          adminEmail: ADMIN_EMAIL,
+          inquietudes: inquietudes,
         });
         
-        setIsFinished(true);
+        setQuizState('finished');
 
         toast({
             title: "Resultados guardados",
@@ -187,7 +194,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             description: error.message || "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
             variant: "destructive",
         });
-        setIsFinished(false);
+        setQuizState('final_step'); // Return to final step on error
     } finally {
         setIsLoading(false);
     }
@@ -206,52 +213,59 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     );
   }
 
-  // If we have the initial info, but not the rest (city, country, etc.) show the form
-  if (!userInfo?.ciudad) {
+  if (quizState === 'info') {
     return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={initialUserInfo.nombre} />;
   }
 
-  const currentQuestion = questions[currentQuestionIndex];
-  const progress = ((answeredCount) / questions.length) * 100;
-
-  if (isFinished) {
-    return <QuizSummary 
-      totalScore={finalScore ?? 0} 
-      isLoading={isLoading} 
-      userInfo={userInfo}
-    />;
+  if (quizState === 'finished') {
+    return <QuizFinished userInfo={userInfo} />
   }
 
-  return (
-    <div className="w-full max-w-2xl flex flex-col gap-8">
-      <div className="text-center">
-        <h1 className="font-headline text-4xl font-semibold tracking-tight italic" style={{color: '#C9A15F', fontSize: '36px'}}>Índice Kairológico de Coherencia</h1>
-        <p className="mt-2 text-lg text-primary italic font-headline">Responde cada pregunta con un valor del 1 al 10.</p>
-        <p className="mt-1 text-sm text-primary italic font-headline">1 = Totalmente en desacuerdo y 10 = Totalmente de acuerdo</p>
+  if (quizState === 'final_step') {
+    return <QuizFinalStep 
+      totalScore={finalScore} 
+      isLoading={isLoading} 
+      onSubmit={handleFinish}
+    />;
+  }
+  
+  if (quizState === 'quiz') {
+    const currentQuestion = questions[currentQuestionIndex];
+    const progress = ((answeredCount) / questions.length) * 100;
+
+    return (
+      <div className="w-full max-w-2xl flex flex-col gap-8">
+        <div className="text-center">
+          <h1 className="font-headline text-4xl font-semibold tracking-tight italic" style={{color: '#C9A15F', fontSize: '36px'}}>Índice Kairológico de Coherencia</h1>
+          <p className="mt-2 text-lg text-primary italic font-headline">Responde cada pregunta con un valor del 1 al 10.</p>
+          <p className="mt-1 text-sm text-primary italic font-headline">1 = Totalmente en desacuerdo y 10 = Totalmente de acuerdo</p>
+        </div>
+
+        <QuizProgress
+          currentQuestionNumber={currentQuestionIndex + 1}
+          totalQuestions={questions.length}
+          value={progress}
+        />
+
+        <QuestionCard
+          key={currentQuestion.id}
+          question={currentQuestion}
+          currentAnswer={answers[currentQuestion.id]}
+          onAnswerSelect={handleAnswerSelect}
+          totalQuestions={questions.length}
+        />
+
+        <QuizNavigation
+          onPrevious={handlePrevious}
+          onFinish={handleShowFinalStep}
+          currentIndex={currentQuestionIndex}
+          totalQuestions={questions.length}
+          allAnswered={allAnswered}
+          isLoading={isLoading}
+        />
       </div>
+    );
+  }
 
-      <QuizProgress
-        currentQuestionNumber={currentQuestionIndex + 1}
-        totalQuestions={questions.length}
-        value={progress}
-      />
-
-      <QuestionCard
-        key={currentQuestion.id}
-        question={currentQuestion}
-        currentAnswer={answers[currentQuestion.id]}
-        onAnswerSelect={handleAnswerSelect}
-        totalQuestions={questions.length}
-      />
-
-      <QuizNavigation
-        onPrevious={handlePrevious}
-        onFinish={handleFinish}
-        currentIndex={currentQuestionIndex}
-        totalQuestions={questions.length}
-        allAnswered={allAnswered}
-        isLoading={isLoading}
-      />
-    </div>
-  );
+  return null; // Should not happen
 }
