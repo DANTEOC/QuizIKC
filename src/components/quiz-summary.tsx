@@ -36,10 +36,10 @@ export function QuizFinalStep({ totalScore, isLoading, onSubmit }: QuizFinalStep
         </div>
         
         <div className="space-y-4">
-          <Label htmlFor="inquietudes" className="text-lg text-primary font-headline text-center block">Notas:</Label>
+          <Label htmlFor="inquietudes" className="text-md text-primary font-headline text-center block">… siéntete libre de incluir reflexiones o emociones que te gustaría que considerara en el análisis de tu diagnóstico</Label>
           <Textarea
             id="inquietudes"
-            placeholder="… siéntete libre de incluir reflexiones o emociones que te gustaría que considerara en el análisis de tu diagnóstico"
+            placeholder="Escribe aquí tus notas..."
             value={inquietudes}
             onChange={(e) => setInquietudes(e.target.value)}
             className="min-h-[120px]"
