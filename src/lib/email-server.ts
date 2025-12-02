@@ -92,11 +92,11 @@ function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers
     content += `Género: ${userInfo.genero}\n`;
     content += `Rango de Edad: ${userInfo.rangoEdad}\n\n`;
 
-    content += `Puntuación Total: ${totalScore}\n\n`;
+    content += `Suma Total de tus respuestas: ${totalScore}\n\n`;
 
-    content += `Inquietudes del Usuario:\n`;
-    content += `------------------------\n`;
-    content += `${inquietudes || 'El usuario no dejó inquietudes.'}\n\n`;
+    content += `Notas del Usuario:\n`;
+    content += `------------------\n`;
+    content += `${inquietudes || 'El usuario no dejó notas.'}\n\n`;
 
     content += `Respuestas Detalladas:\n`;
     content += `----------------------\n`;
@@ -132,7 +132,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
             </div>
 
             <div style="text-align: center; margin-top: 30px;">
-              <a href="https://www.javierdelagarza.online" class="button">Diagnóstico Kairológico</a>
+              <a href="https://www.javierdelagarza.online" class="button">Ir al sitio web</a>
             </div>
             <hr />
             <p class="footer">Javier De La Garza - Diagnostico Kairológico</p>
