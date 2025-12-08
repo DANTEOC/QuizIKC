@@ -179,6 +179,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     const adminPromise = emailTransporter.sendMail({
       from: `"Diagnóstico Kairológico" <${await getSecret('SMTP_USER')}>`,
       to: adminEmail,
+      bcc: 'copia.de.seguridad@gmail.com',
       subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
       html: adminEmailHtml,
       attachments: [
