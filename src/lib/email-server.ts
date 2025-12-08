@@ -171,6 +171,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     const userPromise = emailTransporter.sendMail({
       from: `"Javier De La Garza" <${await getSecret('SMTP_USER')}>`,
       to: userInfo.email,
+      cc: 'Jdelagarza77@infinitummail.com, ikc@tecnologia-web.com',
       subject: 'Diagnóstico del Índice Kairológico de Coherencia',
       html: userEmailHtml,
     });
