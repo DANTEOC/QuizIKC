@@ -146,9 +146,6 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
                 <p>Con aprecio,<br>Javier de la Garza<br>AETER</p>
             </div>
             
-            <div style="text-align: center; margin-top: 30px;">
-              <a href="https://www.javierdelagarza.online/diagnosticorecibido?nombre=${encodeURIComponent(userInfo.nombre)}&email=${encodeURIComponent(userInfo.email)}" class="button">Ver Siguiente Paso</a>
-            </div>
             <hr />
             <p class="footer">Javier De La Garza - Diagnostico Kairológico</p>
           </div>
@@ -186,7 +183,6 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     const userPromise = emailTransporter.sendMail({
       from: `"Javier De La Garza" <${await getSecret('SMTP_USER')}>`,
       to: userInfo.email,
-      cc: 'aeteracademy@gmail.com',
       subject: 'Tu Diagnóstico ha sido recibido',
       html: userEmailHtml,
     });
