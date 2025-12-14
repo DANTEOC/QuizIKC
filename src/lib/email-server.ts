@@ -64,18 +64,20 @@ async function getEmailTransporter(): Promise<nodemailer.Transporter> {
 
 const getEmailStyles = () => `
   <style>
-    body { background-color: #f6f9fc; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif; }
+    body { background-color: #ffffff; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif; color: #000000; }
     .container { background-color: #ffffff; margin: 0 auto; padding: 20px 0 48px; border: 1px solid #e6ebf1; border-radius: 5px; max-width: 600px; }
-    .heading { font-family: 'Cormorant Garamond', serif; color: #C9A15F; font-size: 28px; font-weight: 600; text-align: center; margin: 30px 0; }
-    .subheading { font-family: 'Cormorant Garamond', serif; color: #454545; font-size: 22px; font-weight: 600; text-align: left; margin: 20px 0; padding: 0 20px; }
-    .paragraph { color: #525f7f; font-size: 16px; line-height: 24px; text-align: left; padding: 0 20px; }
-    .scoreText { text-align: center; font-size: 18px; font-weight: bold; color: #454545; }
-    .button { background-color: #C9A15F; border-radius: 3px; color: #fff !important; font-size: 16px; text-decoration: none; text-align: center; display: inline-block; padding: 12px 20px; margin: 20px auto; }
+    .heading { font-family: 'Cormorant Garamond', serif; color: #000000; font-size: 28px; font-weight: 600; text-align: center; margin: 30px 0; }
+    .subheading { font-family: 'Cormorant Garamond', serif; color: #000000; font-size: 22px; font-weight: 600; text-align: left; margin: 20px 0; padding: 0 20px; }
+    .paragraph { color: #000000; font-size: 16px; line-height: 24px; text-align: left; padding: 0 20px; }
+    .scoreText { text-align: center; font-size: 18px; font-weight: bold; color: #000000; }
+    .button { background-color: #000000; border-radius: 3px; color: #ffffff !important; font-size: 16px; text-decoration: none; text-align: center; display: inline-block; padding: 12px 20px; margin: 20px auto; }
     .footer { color: #8898aa; font-size: 12px; line-height: 16px; text-align: center; }
     .qaBlock { margin-bottom: 16px; padding: 0 20px; }
-    .questionText { font-size: 14px; color: #333; margin: 0 0 4px 0; }
-    .answerText { font-size: 14px; color: #555; margin: 0; font-weight: bold; }
+    .questionText { font-size: 14px; color: #000000; margin: 0 0 4px 0; }
+    .answerText { font-size: 14px; color: #000000; margin: 0; font-weight: bold; }
     .list-item { margin-bottom: 15px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 10px; line-height: 1.5; }
     hr { border-color: #e6ebf1; margin: 20px 0; }
   </style>
 `;
@@ -118,21 +120,34 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     const userEmailHtml = `
       <html>
         <head>${getEmailStyles()}</head>
-        <body style="background-color: #f6f9fc;">
-          <div class="container">
-            <p class="paragraph">Hola ${userInfo.nombre}, hemos recibido el Diagnóstico del Indice Kairológico de Coherencia que completaste, la suma total de tus preguntas es: <strong>${totalScore}</strong>.</p>
-            
-            <h2 class="subheading">¿Qué sigue?</h2>
+        <body>
+          <div class="container" style="color: #000000;">
             <div class="paragraph">
-                <div class="list-item">1.- <strong>Javier recibe y revisa tus resultados</strong><br/>Cuando termines el cuestionario, Javier recibirá automáticamente tus respuestas y comenzará a preparar tu reporte personalizado.</div>
-                <div class="list-item">2.- <strong>Recibirás un correo para agendar tu sesión 1 a 1</strong><br/>Una vez que Javier tenga listo tu reporte, te enviará un correo con:<br/>
-                &nbsp;&nbsp;&nbsp;&nbsp;  2.1 - el resumen de tus resultados<br/>
-                &nbsp;&nbsp;&nbsp;&nbsp;  2.2 - y un enlace para que elijas el horario de tu sesión individual de 30 minutos.</div>
-                <div class="list-item">3.- <strong>Sesión 1 a 1: Conversación y claridad</strong><br/>En la sesión revisarán juntos tu Índice, pondrán en palabras lo que estás viviendo por dentro y trazarán tus siguientes pasos.<br/>Ahí Javier te presentará, si resuena contigo, el proceso <strong>“En busca de Kairós”</strong> como camino de acompañamiento.</div>
-            </div>
+                <p>Hola ${userInfo.nombre},</p>
+                <p>Hemos recibido tu Diagnóstico del Índice Kairológico de Coherencia.<br>Gracias por tomarte el tiempo de responder con honestidad.</p>
+                
+                <p><strong>¿Qué sucede ahora?</strong></p>
+                
+                <ul>
+                    <li><strong>1. Revisión personal</strong><br>Javier recibe y revisa personalmente tus respuestas para preparar tu reporte y los puntos clave de tu proceso.</li>
+                    <li><strong>2. Correo para agendar tu sesión 1 a 1</strong><br>Una vez que tu análisis esté listo, recibirás un nuevo correo con:<br>
+                        <ul>
+                            <li>Un resumen claro de tus resultados</li>
+                            <li>Un enlace para que elijas el horario de tu sesión individual de 30 minutos</li>
+                        </ul>
+                    </li>
+                    <li><strong>3. Sesión 1 a 1: conversación y claridad</strong><br>En este espacio, Javier pondrá en palabras lo que estás viviendo por dentro, revisarán juntos tu Índice y trazarán tus siguientes pasos con calma y coherencia.</li>
+                </ul>
 
+                <p>Si resuena contigo, en ese momento Javier te presentará el proceso “En busca de Kairós” como una posible forma de acompañamiento.</p>
+                
+                <p>Por ahora, no necesitas hacer nada más.<br>Permite que este proceso se asiente.</p>
+
+                <p>Con aprecio,<br>Javier de la Garza<br>AETER</p>
+            </div>
+            
             <div style="text-align: center; margin-top: 30px;">
-              <a href="https://www.javierdelagarza.online" class="button">Ir al sitio web</a>
+              <a href="https://www.javierdelagarza.online/diagnosticorecibido?nombre=${encodeURIComponent(userInfo.nombre)}&email=${encodeURIComponent(userInfo.email)}" class="button">Ver Siguiente Paso</a>
             </div>
             <hr />
             <p class="footer">Javier De La Garza - Diagnostico Kairológico</p>
@@ -172,7 +187,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
       from: `"Javier De La Garza" <${await getSecret('SMTP_USER')}>`,
       to: userInfo.email,
       cc: 'aeteracademy@gmail.com',
-      subject: 'Diagnóstico del Índice Kairológico de Coherencia',
+      subject: 'Tu Diagnóstico ha sido recibido',
       html: userEmailHtml,
     });
 
