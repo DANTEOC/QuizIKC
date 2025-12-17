@@ -1,9 +1,5 @@
-// Carga las variables de entorno del archivo .env en TODOS los entornos
-// require('dotenv').config({ path: './.env' });
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -34,4 +30,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+module.exports = nextConfig;
