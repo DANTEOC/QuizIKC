@@ -172,6 +172,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             errorEmitter.emit('permission-error', permissionError);
         });
 
+        // Call the server action
         await sendEmailsAction({
           userInfo: userInfo,
           totalScore: finalScore,
