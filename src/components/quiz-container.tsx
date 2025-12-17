@@ -189,7 +189,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         });
 
     } catch (error: any) {
-        console.error("Error finishing quiz:", error);
         toast({
             title: "Error al Guardar o Enviar",
             description: error.message || "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
