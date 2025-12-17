@@ -111,7 +111,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
       };
       const userDocRef = doc(firestore, 'users', userId);
       
-      setDoc(userDocRef, newUserProfile).catch(serverError => {
+      await setDoc(userDocRef, newUserProfile).catch(serverError => {
           const permissionError = new FirestorePermissionError({
               path: `users/${userId}`,
               operation: 'create',
@@ -123,7 +123,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     } else {
       const userDoc = querySnapshot.docs[0];
       
-      updateDoc(userDoc.ref, { quizAttempts: increment(1) }).catch(serverError => {
+      await updateDoc(userDoc.ref, { quizAttempts: increment(1) }).catch(serverError => {
         const permissionError = new FirestorePermissionError({
             path: userDoc.ref.path,
             operation: 'update',
@@ -163,6 +163,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         
         const resultsCollection = collection(firestore, 'quizResults');
         
+        // This is a fire-and-forget operation, but we still catch potential permission errors.
         addDoc(resultsCollection, quizResult).catch(serverError => {
             const permissionError = new FirestorePermissionError({
                 path: 'quizResults',
@@ -172,8 +173,9 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             errorEmitter.emit('permission-error', permissionError);
         });
 
-        // Call the server action
-        await sendEmailsAction({
+        // The UI should not wait for emails to be sent.
+        // We call the server action and let it run in the background.
+        sendEmailsAction({
           userInfo: userInfo,
           totalScore: finalScore,
           answers: answers,
@@ -190,8 +192,8 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
     } catch (error: any) {
         toast({
-            title: "Error al Guardar o Enviar",
-            description: error.message || "No se pudieron guardar o enviar los resultados. Inténtalo de nuevo.",
+            title: "Error al Guardar",
+            description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
             variant: "destructive",
         });
         setQuizState('final_step'); // Return to final step on error

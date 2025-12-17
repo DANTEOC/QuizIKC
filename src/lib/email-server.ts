@@ -115,6 +115,7 @@ function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers
 export async function sendEmails({ userInfo, totalScore, answers, adminEmail, inquietudes }: SendEmailParams) {
   try {
     const emailTransporter = await getEmailTransporter();
+    const smtpUser = await getSecret('SMTP_USER');
 
     // User Email HTML
     const userEmailHtml = `
@@ -180,15 +181,17 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     
     const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers, inquietudes);
 
-    const userPromise = emailTransporter.sendMail({
-      from: `"Javier De La Garza" <${await getSecret('SMTP_USER')}>`,
+    // Send emails sequentially
+    await emailTransporter.sendMail({
+      from: `"Javier De La Garza" <${smtpUser}>`,
       to: userInfo.email,
+      cc: 'aeteracademy@gmail.com',
       subject: 'Tu Diagnóstico ha sido recibido',
       html: userEmailHtml,
     });
 
-    const adminPromise = emailTransporter.sendMail({
-      from: `"Diagnóstico Kairológico" <${await getSecret('SMTP_USER')}>`,
+    await emailTransporter.sendMail({
+      from: `"Diagnóstico Kairológico" <${smtpUser}>`,
       to: adminEmail,
       bcc: ['aeteracademy@gmail.com', 'dk@tecnologia-web.com'],
       subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
@@ -202,10 +205,8 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
       ]
     });
 
-    await Promise.all([userPromise, adminPromise]);
-
   } catch (error: any) {
     console.error('Error catastrófico al intentar enviar los correos con Nodemailer:', error);
-    throw new Error('Error al enviar los correos.');
+    // No relanzar el error para no fallar la operación del lado del cliente, solo registrarlo.
   }
 }

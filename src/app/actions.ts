@@ -13,11 +13,13 @@ interface SendEmailParams {
 }
 
 export async function sendEmailsAction(params: SendEmailParams) {
+  // We wrap this in a try/catch to ensure that if the email server fails,
+  // it doesn't crash the entire server action. We'll log the error on the server.
   try {
     await sendEmails(params);
   } catch (error) {
-    console.error('Error executing sendEmails action:', error);
-    // Re-throw the error to be caught by the calling client component
-    throw new Error('Failed to send emails via server action.');
+    console.error('Error executing sendEmails from server action:', error);
+    // We don't re-throw the error to the client.
+    // The client-side operation should be considered successful even if emails fail.
   }
 }
