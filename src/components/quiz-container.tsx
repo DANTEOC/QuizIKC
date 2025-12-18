@@ -39,10 +39,10 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
   useEffect(() => {
     if (initialUserInfo.nombre && initialUserInfo.email) {
-        // Limpiar los parámetros de la URL para eliminar comillas
+        // Limpiar los parámetros de la URL para eliminar comillas y otros caracteres no deseados.
         const cleanedUserInfo = {
-            nombre: initialUserInfo.nombre.replace(/["„]/g, ''),
-            email: initialUserInfo.email.replace(/["„]/g, ''),
+            nombre: initialUserInfo.nombre.replace(/["„,]/g, '').trim(),
+            email: initialUserInfo.email.replace(/["„,]/g, '').trim(),
         };
 
         setUserInfo({
@@ -56,7 +56,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         setIsReady(true);
         setQuizState('info');
     }
-}, [initialUserInfo]);
+  }, [initialUserInfo]);
 
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
@@ -183,6 +183,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             description: "Tus resultados se han guardado con éxito.",
         });
 
+        // Llamar a la acción del servidor sin try-catch para permitir que Next.js maneje el error
         await sendEmailsAction({
             userInfo: userInfo,
             totalScore: finalScore,
