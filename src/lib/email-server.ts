@@ -30,6 +30,7 @@ async function getSecret(secretName: string): Promise<string> {
         return payload;
     } catch (error) {
         console.error(`Error accessing secret ${secretName}:`, error);
+        // Lanza el error para que el llamador pueda manejarlo
         throw new Error(`Could not access secret ${secretName}.`);
     }
 }
@@ -58,6 +59,7 @@ async function getEmailTransporter(): Promise<nodemailer.Transporter> {
         return transporter;
     } catch (error) {
         console.error("Failed to create nodemailer transporter:", error);
+        // Lanza el error para que el llamador pueda manejarlo
         throw new Error("Could not configure email client.");
     }
 }
@@ -180,27 +182,28 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     
     const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers, inquietudes);
 
-    // Send emails sequentially. If one fails, the error will be thrown.
-    await emailTransporter.sendMail({
-      from: `"Javier De La Garza" <${smtpUser}>`,
-      to: userInfo.email,
-      cc: 'aeteracademy@gmail.com',
-      subject: 'Tu Diagnóstico ha sido recibido',
-      html: userEmailHtml,
-    });
-
-    await emailTransporter.sendMail({
-      from: `"Diagnóstico Kairológico" <${smtpUser}>`,
-      to: adminEmail,
-      bcc: ['aeteracademy@gmail.com', 'dk@tecnologia-web.com'],
-      subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
-      html: adminEmailHtml,
-      attachments: [
-          {
-              filename: `resultados_${userInfo.nombre.replace(/\s/g, '_')}.txt`,
-              content: resultsAttachment,
-              contentType: 'text/plain'
-          }
-      ]
-    });
+    // Se envían los correos. Si uno falla, el Promise.all rechazará y el error se propagará.
+    await Promise.all([
+      emailTransporter.sendMail({
+        from: `"Javier De La Garza" <${smtpUser}>`,
+        to: userInfo.email,
+        cc: 'aeteracademy@gmail.com',
+        subject: 'Tu Diagnóstico ha sido recibido',
+        html: userEmailHtml,
+      }),
+      emailTransporter.sendMail({
+        from: `"Diagnóstico Kairológico" <${smtpUser}>`,
+        to: adminEmail,
+        bcc: ['aeteracademy@gmail.com', 'dk@tecnologia-web.com'],
+        subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
+        html: adminEmailHtml,
+        attachments: [
+            {
+                filename: `resultados_${userInfo.nombre.replace(/\s/g, '_')}.txt`,
+                content: resultsAttachment,
+                contentType: 'text/plain'
+            }
+        ]
+      })
+    ]);
 }

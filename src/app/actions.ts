@@ -13,8 +13,12 @@ interface SendEmailParams {
 }
 
 export async function sendEmailsAction(params: SendEmailParams) {
-  // Se elimina el try/catch para que los errores se propaguen al llamador.
-  // Esto permite que el componente de la interfaz de usuario maneje el error
-  // y notifique al usuario si el envío de correos falla.
-  await sendEmails(params);
+  try {
+    await sendEmails(params);
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error in sendEmailsAction:', error);
+    // Devuelve un objeto de error para que el cliente pueda manejarlo
+    return { success: false, error: error.message || 'Error desconocido al enviar correos.' };
+  }
 }

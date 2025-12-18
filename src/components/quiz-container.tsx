@@ -39,22 +39,29 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
   useEffect(() => {
     if (initialUserInfo.nombre && initialUserInfo.email) {
-        // Limpiar los parámetros de la URL para eliminar comillas y otros caracteres no deseados.
+        // Correctamente limpia los parámetros de la URL.
         const cleanedUserInfo = {
-            nombre: initialUserInfo.nombre.replace(/["„,]/g, '').trim(),
-            email: initialUserInfo.email.replace(/["„,]/g, '').trim(),
+            nombre: initialUserInfo.nombre ? initialUserInfo.nombre.replace(/["„,]/g, '').trim() : '',
+            email: initialUserInfo.email ? initialUserInfo.email.replace(/["„,]/g, '').trim() : '',
         };
 
-        setUserInfo({
-            nombre: cleanedUserInfo.nombre,
-            email: cleanedUserInfo.email,
-            ciudad: '',
-            pais: '',
-            genero: 'ND',
-            rangoEdad: '18_24',
-        });
-        setIsReady(true);
-        setQuizState('info');
+        if(cleanedUserInfo.nombre && cleanedUserInfo.email){
+            setUserInfo({
+                nombre: cleanedUserInfo.nombre,
+                email: cleanedUserInfo.email,
+                ciudad: '',
+                pais: '',
+                genero: 'ND',
+                rangoEdad: '18_24',
+            });
+            setIsReady(true);
+            setQuizState('info');
+        } else {
+            setIsReady(false);
+        }
+
+    } else {
+        setIsReady(false);
     }
   }, [initialUserInfo]);
 
@@ -168,22 +175,15 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         
         const resultsCollection = collection(firestore, 'quizResults');
         
-        await addDoc(resultsCollection, quizResult).catch(serverError => {
-            const permissionError = new FirestorePermissionError({
-                path: 'quizResults',
-                operation: 'create',
-                requestResourceData: quizResult,
-            });
-            errorEmitter.emit('permission-error', permissionError);
-            throw new Error("Error de permisos al guardar el resultado.");
-        });
+        await addDoc(resultsCollection, quizResult);
 
         toast({
             title: "Resultados guardados",
             description: "Tus resultados se han guardado con éxito.",
         });
 
-        await sendEmailsAction({
+        // Llamar a la acción del servidor y manejar el resultado
+        const emailResult = await sendEmailsAction({
             userInfo: userInfo,
             totalScore: finalScore,
             answers: answers,
@@ -191,12 +191,22 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             inquietudes: inquietudes,
         });
         
-        setQuizState('finished');
+        if (emailResult.success) {
+            setQuizState('finished');
+        } else {
+            toast({
+                title: "Error al enviar correos",
+                description: emailResult.error || "No se pudieron enviar los correos. Por favor, contacta al administrador.",
+                variant: "destructive",
+            });
+            setQuizState('final_step'); // Mantener al usuario en el paso final
+        }
 
     } catch (error: any) {
+        // Este catch ahora es para errores de Firestore
         toast({
-            title: "Error al Finalizar",
-            description: error.message || "No se pudieron guardar los resultados o enviar los correos. Inténtalo de nuevo.",
+            title: "Error al Guardar",
+            description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
             variant: "destructive",
         });
         setQuizState('final_step'); 
