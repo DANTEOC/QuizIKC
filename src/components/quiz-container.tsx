@@ -163,34 +163,44 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         
         const resultsCollection = collection(firestore, 'quizResults');
         
-        // This is a fire-and-forget operation, but we still catch potential permission errors.
-        addDoc(resultsCollection, quizResult).catch(serverError => {
+        await addDoc(resultsCollection, quizResult).catch(serverError => {
             const permissionError = new FirestorePermissionError({
                 path: 'quizResults',
                 operation: 'create',
                 requestResourceData: quizResult,
             });
             errorEmitter.emit('permission-error', permissionError);
+            // Throw an equivalent error to be caught by the outer try/catch
+            throw new Error("Error de permisos al guardar el resultado.");
         });
-
-        // The UI should not wait for emails to be sent.
-        // We call the server action and let it run in the background.
-        sendEmailsAction({
-          userInfo: userInfo,
-          totalScore: finalScore,
-          answers: answers,
-          adminEmail: ADMIN_EMAIL,
-          inquietudes: inquietudes,
-        });
-        
-        setQuizState('finished');
 
         toast({
             title: "Resultados guardados",
-            description: "Hemos guardado tus resultados. ¡Gracias por participar!",
+            description: "Tus resultados se han guardado con éxito.",
         });
 
+        // Now, try to send the emails and handle potential errors
+        try {
+          await sendEmailsAction({
+            userInfo: userInfo,
+            totalScore: finalScore,
+            answers: answers,
+            adminEmail: ADMIN_EMAIL,
+            inquietudes: inquietudes,
+          });
+        } catch (emailError: any) {
+          console.error("Error al enviar correos:", emailError);
+          toast({
+            variant: "destructive",
+            title: "Error al enviar correos",
+            description: "Tus resultados fueron guardados, pero no pudimos enviar los correos de notificación. Por favor, contacta al administrador.",
+          });
+        }
+        
+        setQuizState('finished');
+
     } catch (error: any) {
+        console.error("Error al finalizar el quiz:", error);
         toast({
             title: "Error al Guardar",
             description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
