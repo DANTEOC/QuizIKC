@@ -194,7 +194,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         setQuizState('finished');
 
     } catch (error: any) {
-        console.error("Error al finalizar el quiz:", error);
         toast({
             title: "Error al Finalizar",
             description: error.message || "No se pudieron guardar los resultados o enviar los correos. Inténtalo de nuevo.",
