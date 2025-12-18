@@ -113,7 +113,6 @@ function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers
 }
 
 export async function sendEmails({ userInfo, totalScore, answers, adminEmail, inquietudes }: SendEmailParams) {
-  try {
     const emailTransporter = await getEmailTransporter();
     const smtpUser = await getSecret('SMTP_USER');
 
@@ -181,7 +180,7 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     
     const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers, inquietudes);
 
-    // Send emails sequentially
+    // Send emails sequentially. If one fails, the error will be thrown.
     await emailTransporter.sendMail({
       from: `"Javier De La Garza" <${smtpUser}>`,
       to: userInfo.email,
@@ -204,9 +203,4 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
           }
       ]
     });
-
-  } catch (error: any) {
-    console.error('Error catastrófico al intentar enviar los correos con Nodemailer:', error);
-    // No relanzar el error para no fallar la operación del lado del cliente, solo registrarlo.
-  }
 }

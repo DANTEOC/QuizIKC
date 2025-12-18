@@ -39,18 +39,24 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
   useEffect(() => {
     if (initialUserInfo.nombre && initialUserInfo.email) {
-      setUserInfo({
-        nombre: initialUserInfo.nombre,
-        email: initialUserInfo.email,
-        ciudad: '',
-        pais: '',
-        genero: 'ND',
-        rangoEdad: '18_24',
-      });
-      setIsReady(true);
-      setQuizState('info');
+        // Limpiar los parámetros de la URL para eliminar comillas
+        const cleanedUserInfo = {
+            nombre: initialUserInfo.nombre.replace(/["„]/g, ''),
+            email: initialUserInfo.email.replace(/["„]/g, ''),
+        };
+
+        setUserInfo({
+            nombre: cleanedUserInfo.nombre,
+            email: cleanedUserInfo.email,
+            ciudad: '',
+            pais: '',
+            genero: 'ND',
+            rangoEdad: '18_24',
+        });
+        setIsReady(true);
+        setQuizState('info');
     }
-  }, [initialUserInfo]);
+}, [initialUserInfo]);
 
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
@@ -147,10 +153,9 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     
     setIsLoading(true);
 
-    const effectiveUserId = userInfo.email.replace(/[^a-zA-Z0-9]/g, '_');
-
     try {
-        const userId = await findOrCreateUser(effectiveUserId, userInfo);
+        const userId = userInfo.email; // Usar el email como ID de usuario
+        await findOrCreateUser(userId, userInfo);
 
         const quizResult: Omit<QuizResult, 'id'> = {
             userId,
@@ -170,7 +175,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
                 requestResourceData: quizResult,
             });
             errorEmitter.emit('permission-error', permissionError);
-            // Throw an equivalent error to be caught by the outer try/catch
             throw new Error("Error de permisos al guardar el resultado.");
         });
 
@@ -179,34 +183,24 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             description: "Tus resultados se han guardado con éxito.",
         });
 
-        // Now, try to send the emails and handle potential errors
-        try {
-          await sendEmailsAction({
+        await sendEmailsAction({
             userInfo: userInfo,
             totalScore: finalScore,
             answers: answers,
             adminEmail: ADMIN_EMAIL,
             inquietudes: inquietudes,
-          });
-        } catch (emailError: any) {
-          console.error("Error al enviar correos:", emailError);
-          toast({
-            variant: "destructive",
-            title: "Error al enviar correos",
-            description: "Tus resultados fueron guardados, pero no pudimos enviar los correos de notificación. Por favor, contacta al administrador.",
-          });
-        }
+        });
         
         setQuizState('finished');
 
     } catch (error: any) {
         console.error("Error al finalizar el quiz:", error);
         toast({
-            title: "Error al Guardar",
-            description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
+            title: "Error al Finalizar",
+            description: error.message || "No se pudieron guardar los resultados o enviar los correos. Inténtalo de nuevo.",
             variant: "destructive",
         });
-        setQuizState('final_step'); // Return to final step on error
+        setQuizState('final_step'); 
     } finally {
         setIsLoading(false);
     }
@@ -226,7 +220,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   }
 
   if (quizState === 'info') {
-    return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={initialUserInfo.nombre} />;
+    return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={userInfo?.nombre} />;
   }
 
   if (quizState === 'finished') {
