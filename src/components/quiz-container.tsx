@@ -38,17 +38,16 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [finalScore, setFinalScore] = useState<number>(0);
 
   useEffect(() => {
+    // Procesa los parámetros de la URL solo si existen
     if (initialUserInfo.nombre && initialUserInfo.email) {
-        // Correctamente limpia los parámetros de la URL.
-        const cleanedUserInfo = {
-            nombre: initialUserInfo.nombre ? initialUserInfo.nombre.replace(/["„,]/g, '').trim() : '',
-            email: initialUserInfo.email ? initialUserInfo.email.replace(/["„,]/g, '').trim() : '',
-        };
+        // Limpia cualquier caracter de comilla (doble o de apertura) y espacios.
+        const cleanedNombre = initialUserInfo.nombre.replace(/["„]/g, '').trim();
+        const cleanedEmail = initialUserInfo.email.replace(/["„]/g, '').trim();
 
-        if(cleanedUserInfo.nombre && cleanedUserInfo.email){
+        if(cleanedNombre && cleanedEmail){
             setUserInfo({
-                nombre: cleanedUserInfo.nombre,
-                email: cleanedUserInfo.email,
+                nombre: cleanedNombre,
+                email: cleanedEmail,
                 ciudad: '',
                 pais: '',
                 genero: 'ND',
@@ -57,10 +56,11 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             setIsReady(true);
             setQuizState('info');
         } else {
+            // Si después de limpiar, los campos están vacíos, no está listo
             setIsReady(false);
         }
-
     } else {
+        // Si los parámetros no vienen en la URL
         setIsReady(false);
     }
   }, [initialUserInfo]);
@@ -203,7 +203,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         }
 
     } catch (error: any) {
-        // Este catch ahora es para errores de Firestore
+        // Este catch ahora es para errores de Firestore o fallos inesperados
         toast({
             title: "Error al Guardar",
             description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
