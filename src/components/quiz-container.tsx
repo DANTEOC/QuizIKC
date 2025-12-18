@@ -154,7 +154,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     setIsLoading(true);
 
     try {
-        const userId = userInfo.email; // Usar el email como ID de usuario
+        const userId = userInfo.email; 
         await findOrCreateUser(userId, userInfo);
 
         const quizResult: Omit<QuizResult, 'id'> = {
@@ -183,7 +183,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             description: "Tus resultados se han guardado con éxito.",
         });
 
-        // Llamar a la acción del servidor sin try-catch para permitir que Next.js maneje el error
         await sendEmailsAction({
             userInfo: userInfo,
             totalScore: finalScore,
