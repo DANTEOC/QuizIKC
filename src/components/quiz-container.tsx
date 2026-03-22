@@ -36,12 +36,14 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [isReady, setIsReady] = useState(false);
   const [finalScore, setFinalScore] = useState<number>(0);
 
+  // Extraer valores para que el useEffect no dependa del objeto entero initialUserInfo
+  const initialNombre = initialUserInfo.nombre;
+  const initialEmail = initialUserInfo.email;
+
   useEffect(() => {
-    // Procesa los parámetros de la URL solo si existen
-    if (initialUserInfo.nombre && initialUserInfo.email) {
-        // Limpia cualquier caracter de comilla (doble o de apertura) y espacios.
-        const cleanedNombre = initialUserInfo.nombre.replace(/["„]/g, '').trim();
-        const cleanedEmail = initialUserInfo.email.replace(/["„]/g, '').trim();
+    if (initialNombre && initialEmail) {
+        const cleanedNombre = initialNombre.replace(/["„]/g, '').trim();
+        const cleanedEmail = initialEmail.replace(/["„]/g, '').trim();
 
         if(cleanedNombre && cleanedEmail){
             setUserInfo({
@@ -55,14 +57,12 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             setIsReady(true);
             setQuizState('info');
         } else {
-            // Si después de limpiar, los campos están vacíos, no está listo
             setIsReady(false);
         }
     } else {
-        // Si los parámetros no vienen en la URL
         setIsReady(false);
     }
-  }, [initialUserInfo]);
+  }, [initialNombre, initialEmail]); // Dependencias específicas para evitar bucles
 
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
@@ -173,10 +173,8 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         };
         
         const resultsCollection = collection(firestore, 'quizResults');
-        
         await addDoc(resultsCollection, quizResult);
 
-        // Llamar a la acción del servidor y manejar el resultado
         const emailResult = await sendEmailsAction({
             userInfo: userInfo,
             totalScore: finalScore,
@@ -186,32 +184,26 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         });
         
         if (emailResult.success) {
-            // Redirección directa al finalizar con éxito
             const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
             const params = new URLSearchParams();
             params.append('nombre', userInfo.nombre);
             params.append('email', userInfo.email);
-            
-            const finalUrl = `${baseUrl}?${params.toString()}`;
-            window.location.href = finalUrl;
+            window.location.href = `${baseUrl}?${params.toString()}`;
         } else {
             toast({
                 title: "Error al enviar correos",
-                description: emailResult.error || "No se pudieron enviar los correos. Por favor, contacta al administrador.",
+                description: emailResult.error || "No se pudieron enviar los correos.",
                 variant: "destructive",
             });
-            setQuizState('final_step'); // Mantener al usuario en el paso final si fallan los correos
+            setIsLoading(false);
         }
 
     } catch (error: any) {
-        // Este catch ahora es para errores de Firestore o fallos inesperados
         toast({
             title: "Error al Guardar",
-            description: error.message || "No se pudieron guardar los resultados. Inténtalo de nuevo.",
+            description: error.message || "No se pudieron guardar los resultados.",
             variant: "destructive",
         });
-        setQuizState('final_step'); 
-    } finally {
         setIsLoading(false);
     }
   };
@@ -223,7 +215,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             <AlertTitle>Faltan Parámetros</AlertTitle>
             <AlertDescription>
                 Por favor, asegúrate de que la URL incluya los parámetros "nombre" y "email" para poder iniciar el quiz.
-                Ejemplo: <code>?nombre=Juan&email=juan@correo.com</code>
             </AlertDescription>
         </Alert>
     );
@@ -250,7 +241,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         <div className="text-center">
           <h1 className="font-headline text-4xl font-semibold tracking-tight italic" style={{color: '#C9A15F', fontSize: '36px'}}>Índice Kairológico de Coherencia</h1>
           <p className="mt-2 text-lg text-primary italic font-headline">Responde cada pregunta con un valor del 1 al 10.</p>
-          <p className="mt-1 text-sm text-primary italic font-headline">1 = Totalmente en desacuerdo y 10 = Totalmente de acuerdo</p>
         </div>
 
         <QuizProgress
@@ -279,5 +269,5 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     );
   }
 
-  return null; // Should not happen
+  return null;
 }
