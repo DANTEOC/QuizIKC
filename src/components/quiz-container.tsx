@@ -36,33 +36,37 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [isReady, setIsReady] = useState(false);
   const [finalScore, setFinalScore] = useState<number>(0);
 
-  // Extraer valores para que el useEffect no dependa del objeto entero initialUserInfo
+  // Extraer valores para evitar bucles de renderizado por objetos inestables
   const initialNombre = initialUserInfo.nombre;
   const initialEmail = initialUserInfo.email;
 
   useEffect(() => {
     if (initialNombre && initialEmail) {
-        const cleanedNombre = initialNombre.replace(/["„]/g, '').trim();
-        const cleanedEmail = initialEmail.replace(/["„]/g, '').trim();
+        // Limpieza agresiva de caracteres extraños como comillas latinas o dobles
+        const cleanedNombre = initialNombre.replace(/["„“”]/g, '').trim();
+        const cleanedEmail = initialEmail.replace(/["„“”]/g, '').trim();
 
         if(cleanedNombre && cleanedEmail){
-            setUserInfo({
-                nombre: cleanedNombre,
-                email: cleanedEmail,
-                ciudad: '',
-                pais: '',
-                genero: 'ND',
-                rangoEdad: '18_24',
+            setUserInfo(prev => {
+                // Solo actualizamos si los datos son realmente diferentes para evitar bucles
+                if (prev?.nombre === cleanedNombre && prev?.email === cleanedEmail) return prev;
+                return {
+                    nombre: cleanedNombre,
+                    email: cleanedEmail,
+                    ciudad: '',
+                    pais: '',
+                    genero: 'ND',
+                    rangoEdad: '18_24',
+                };
             });
             setIsReady(true);
-            setQuizState('info');
         } else {
             setIsReady(false);
         }
     } else {
         setIsReady(false);
     }
-  }, [initialNombre, initialEmail]); // Dependencias específicas para evitar bucles
+  }, [initialNombre, initialEmail]);
 
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
@@ -184,6 +188,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         });
         
         if (emailResult.success) {
+            // Redirección directa al finalizar con éxito
             const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
             const params = new URLSearchParams();
             params.append('nombre', userInfo.nombre);
@@ -221,7 +226,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   }
 
   if (quizState === 'info') {
-    return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={userInfo?.nombre} />;
+    return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={userInfo?.nombre || null} />;
   }
 
   if (quizState === 'final_step') {

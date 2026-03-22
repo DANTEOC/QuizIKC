@@ -62,7 +62,6 @@ async function getEmailTransporter(): Promise<nodemailer.Transporter> {
                 user: user,
                 pass: pass,
             },
-            // Increase timeout for slow SMTP servers
             connectionTimeout: 10000,
             greetingTimeout: 10000,
         });
@@ -145,27 +144,32 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     
     const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers, inquietudes);
 
-    // Enviar correos en serie para evitar saturar el transporte en conexiones lentas
-    await emailTransporter.sendMail({
-        from: `"Javier De La Garza" <${smtpUser}>`,
-        to: userInfo.email,
-        cc: 'aeteracademy@gmail.com',
-        subject: 'Tu Diagnóstico ha sido recibido',
-        html: userEmailHtml,
-    });
+    // Enviar correos secuencialmente para asegurar que errores individuales sean capturados
+    try {
+        await emailTransporter.sendMail({
+            from: `"Javier De La Garza" <${smtpUser}>`,
+            to: userInfo.email,
+            cc: 'aeteracademy@gmail.com',
+            subject: 'Tu Diagnóstico ha sido recibido',
+            html: userEmailHtml,
+        });
 
-    await emailTransporter.sendMail({
-        from: `"Diagnóstico Kairológico" <${smtpUser}>`,
-        to: adminEmail,
-        bcc: ['aeteracademy@gmail.com', 'dk@tecnologia-web.com'],
-        subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
-        html: adminEmailHtml,
-        attachments: [
-            {
-                filename: `resultados_${userInfo.nombre.replace(/\s/g, '_')}.txt`,
-                content: resultsAttachment,
-                contentType: 'text/plain'
-            }
-        ]
-    });
+        await emailTransporter.sendMail({
+            from: `"Diagnóstico Kairológico" <${smtpUser}>`,
+            to: adminEmail,
+            bcc: ['aeteracademy@gmail.com', 'dk@tecnologia-web.com'],
+            subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
+            html: adminEmailHtml,
+            attachments: [
+                {
+                    filename: `resultados_${userInfo.nombre.replace(/\s/g, '_')}.txt`,
+                    content: resultsAttachment,
+                    contentType: 'text/plain'
+                }
+            ]
+        });
+    } catch (err: any) {
+        console.error("Error sending emails:", err);
+        throw err;
+    }
 }
