@@ -16,7 +16,7 @@ interface SendEmailParams {
 
 const PROJECT_ID = 'studio-8252597378-40218';
 
-// Lazy initialization of the client to avoid errors during build or cold starts
+// Inicialización perezosa para evitar errores en el arranque o build
 let secretManagerClient: SecretManagerServiceClient | null = null;
 let transporter: nodemailer.Transporter | null = null;
 
@@ -33,20 +33,16 @@ async function getSecret(secretName: string): Promise<string> {
         const name = `projects/${PROJECT_ID}/secrets/${secretName}/versions/latest`;
         const [version] = await client.accessSecretVersion({ name });
         const payload = version.payload?.data?.toString();
-        if (!payload) {
-            throw new Error(`Secret ${secretName} payload is empty.`);
-        }
+        if (!payload) throw new Error(`El secreto ${secretName} está vacío.`);
         return payload;
     } catch (error: any) {
-        console.error(`Error accessing secret ${secretName}:`, error.message);
-        throw new Error(`No se pudo acceder al secreto ${secretName}. Verifica los permisos en Google Cloud.`);
+        console.error(`Error de Secret Manager (${secretName}):`, error.message);
+        throw new Error(`Error de configuración: No se pudo obtener ${secretName}.`);
     }
 }
 
 async function getEmailTransporter(): Promise<nodemailer.Transporter> {
-    if (transporter) {
-        return transporter;
-    }
+    if (transporter) return transporter;
 
     try {
         const host = await getSecret('SMTP_HOST');
@@ -58,44 +54,33 @@ async function getEmailTransporter(): Promise<nodemailer.Transporter> {
             host: host,
             port: parseInt(port, 10),
             secure: parseInt(port, 10) === 465,
-            auth: {
-                user: user,
-                pass: pass,
-            },
+            auth: { user, pass },
             connectionTimeout: 10000,
-            greetingTimeout: 10000,
         });
         
         return transporter;
     } catch (error: any) {
-        console.error("Failed to create nodemailer transporter:", error.message);
-        throw new Error("Error de configuración en el servidor de correos.");
+        throw new Error("No se pudo configurar el transporte de correo. Revisa tus secretos SMTP.");
     }
 }
 
 const getEmailStyles = () => `
   <style>
-    body { background-color: #ffffff; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif; color: #000000; }
-    .container { background-color: #ffffff; margin: 0 auto; padding: 20px 0 48px; border: 1px solid #e6ebf1; border-radius: 5px; max-width: 600px; }
-    .paragraph { color: #000000; font-size: 16px; line-height: 24px; text-align: left; padding: 0 20px; }
-    .footer { color: #8898aa; font-size: 12px; line-height: 16px; text-align: center; }
-    ul { padding-left: 20px; }
-    li { margin-bottom: 10px; line-height: 1.5; }
-    hr { border-color: #e6ebf1; margin: 20px 0; }
+    body { background-color: #ffffff; font-family: sans-serif; color: #000000; padding: 20px; }
+    .container { border: 1px solid #e6ebf1; border-radius: 5px; padding: 20px; max-width: 600px; margin: 0 auto; }
+    .paragraph { font-size: 16px; line-height: 1.5; }
+    .footer { color: #8898aa; font-size: 12px; margin-top: 20px; text-align: center; }
   </style>
 `;
 
 function generateResultsTextFile(userInfo: UserInfo, totalScore: number, answers: Answers, inquietudes: string): string {
     let content = `Resultados del Diagnóstico Kairológico\n`;
     content += `======================================\n\n`;
-    content += `Información del Usuario:\n`;
-    content += `Nombre: ${userInfo.nombre}\n`;
-    content += `Email: ${userInfo.email}\n`;
-    content += `Ciudad: ${userInfo.ciudad}\n`;
-    content += `País: ${userInfo.pais}\n\n`;
-    content += `Suma Total: ${totalScore}\n\n`;
-    content += `Notas:\n${inquietudes || 'Sin notas.'}\n\n`;
-    content += `Respuestas:\n`;
+    content += `Usuario: ${userInfo.nombre} (${userInfo.email})\n`;
+    content += `Ubicación: ${userInfo.ciudad}, ${userInfo.pais}\n`;
+    content += `Puntuación: ${totalScore}\n\n`;
+    content += `Notas: ${inquietudes || 'Sin notas.'}\n\n`;
+    content += `Detalle:\n`;
     questions.forEach(q => {
         content += `P${q.id}: ${answers[q.id] || 'N/A'}\n`;
     });
@@ -111,17 +96,10 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
         <head>${getEmailStyles()}</head>
         <body>
           <div class="container">
-            <div class="paragraph">
-                <p>Hola ${userInfo.nombre},</p>
-                <p>Hemos recibido tu Diagnóstico del Índice Kairológico de Coherencia.</p>
-                <p><strong>¿Qué sucede ahora?</strong></p>
-                <ul>
-                    <li><strong>1. Revisión personal:</strong> Javier revisará tus respuestas personalmente.</li>
-                    <li><strong>2. Sesión 1 a 1:</strong> Recibirás un correo para agendar tu sesión de 30 minutos.</li>
-                </ul>
-                <p>Con aprecio,<br>Javier de la Garza</p>
-            </div>
-            <hr />
+            <p>Hola <strong>${userInfo.nombre}</strong>,</p>
+            <p>Hemos recibido tu Diagnóstico del Índice Kairológico de Coherencia con éxito.</p>
+            <p>Javier de la Garza revisará tus resultados y pronto recibirás noticias para agendar tu sesión personal.</p>
+            <p>Con aprecio,<br>Javier de la Garza</p>
             <p class="footer">Javier De La Garza - Diagnóstico Kairológico</p>
           </div>
         </body>
@@ -133,10 +111,13 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
         <head>${getEmailStyles()}</head>
         <body>
           <div class="container">
-            <p class="paragraph">Nuevo diagnóstico completado por <strong>${userInfo.nombre}</strong> (${userInfo.email}).</p>
-            <p class="paragraph">Los detalles están adjuntos en el archivo .txt.</p>
-            <hr />
-            <p class="footer">Sistema de Diagnóstico</p>
+            <p>Nuevo diagnóstico recibido:</p>
+            <ul>
+                <li><strong>Nombre:</strong> ${userInfo.nombre}</li>
+                <li><strong>Email:</strong> ${userInfo.email}</li>
+                <li><strong>Puntuación:</strong> ${totalScore}</li>
+            </ul>
+            <p>Se adjunta el archivo con el detalle de las respuestas.</p>
           </div>
         </body>
       </html>
@@ -144,12 +125,11 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
     
     const resultsAttachment = generateResultsTextFile(userInfo, totalScore, answers, inquietudes);
 
-    // Enviar correos secuencialmente para asegurar que errores individuales sean capturados
     try {
+        // Enviamos los correos secuencialmente para un mejor rastreo de errores
         await emailTransporter.sendMail({
             from: `"Javier De La Garza" <${smtpUser}>`,
             to: userInfo.email,
-            cc: 'aeteracademy@gmail.com',
             subject: 'Tu Diagnóstico ha sido recibido',
             html: userEmailHtml,
         });
@@ -160,16 +140,13 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
             bcc: ['aeteracademy@gmail.com', 'dk@tecnologia-web.com'],
             subject: `Nuevo DK Resuelto: ${userInfo.nombre}`,
             html: adminEmailHtml,
-            attachments: [
-                {
-                    filename: `resultados_${userInfo.nombre.replace(/\s/g, '_')}.txt`,
-                    content: resultsAttachment,
-                    contentType: 'text/plain'
-                }
-            ]
+            attachments: [{
+                filename: `resultados_${userInfo.nombre.replace(/\s/g, '_')}.txt`,
+                content: resultsAttachment
+            }]
         });
     } catch (err: any) {
-        console.error("Error sending emails:", err);
+        console.error("Error crítico enviando correos:", err.message);
         throw err;
     }
 }

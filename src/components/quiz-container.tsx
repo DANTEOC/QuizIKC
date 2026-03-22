@@ -36,38 +36,34 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [isReady, setIsReady] = useState(false);
   const [finalScore, setFinalScore] = useState<number>(0);
 
-  // Extraer valores para evitar bucles de renderizado por objetos inestables
-  const initialNombre = initialUserInfo.nombre;
-  const initialEmail = initialUserInfo.email;
+  // Limpieza profunda de caracteres no deseados que vienen de la URL
+  const cleanString = (str: string | null) => {
+    if (!str) return '';
+    // Elimina comillas latinas („ “ ”), comillas dobles ("), simples (') y comas iniciales (,,)
+    return str.replace(/[„“”"'",]/g, '').trim();
+  };
 
   useEffect(() => {
-    if (initialNombre && initialEmail) {
-        // Limpieza agresiva de caracteres extraños como comillas latinas o dobles
-        const cleanedNombre = initialNombre.replace(/["„“”]/g, '').trim();
-        const cleanedEmail = initialEmail.replace(/["„“”]/g, '').trim();
+    const nombre = cleanString(initialUserInfo.nombre);
+    const email = cleanString(initialUserInfo.email);
 
-        if(cleanedNombre && cleanedEmail){
-            setUserInfo(prev => {
-                // Solo actualizamos si los datos son realmente diferentes para evitar bucles
-                if (prev?.nombre === cleanedNombre && prev?.email === cleanedEmail) return prev;
-                return {
-                    nombre: cleanedNombre,
-                    email: cleanedEmail,
-                    ciudad: '',
-                    pais: '',
-                    genero: 'ND',
-                    rangoEdad: '18_24',
-                };
-            });
-            setIsReady(true);
-        } else {
-            setIsReady(false);
-        }
+    if (nombre && email) {
+      setUserInfo(prev => {
+        if (prev?.nombre === nombre && prev?.email === email) return prev;
+        return {
+          nombre,
+          email,
+          ciudad: '',
+          pais: '',
+          genero: 'ND',
+          rangoEdad: '18_24',
+        };
+      });
+      setIsReady(true);
     } else {
-        setIsReady(false);
+      setIsReady(false);
     }
-  }, [initialNombre, initialEmail]);
-
+  }, [initialUserInfo.nombre, initialUserInfo.email]);
 
   const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
   const allAnswered = useMemo(() => answeredCount === questions.length, [answeredCount]);
@@ -188,7 +184,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         });
         
         if (emailResult.success) {
-            // Redirección directa al finalizar con éxito
+            // REDIRECCIÓN DIRECTA: Ya no mostramos pantalla de Gracias
             const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
             const params = new URLSearchParams();
             params.append('nombre', userInfo.nombre);
@@ -197,7 +193,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         } else {
             toast({
                 title: "Error al enviar correos",
-                description: emailResult.error || "No se pudieron enviar los correos.",
+                description: emailResult.error || "No se pudieron enviar los correos. Verifica tus credenciales SMTP.",
                 variant: "destructive",
             });
             setIsLoading(false);
@@ -205,8 +201,8 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
     } catch (error: any) {
         toast({
-            title: "Error al Guardar",
-            description: error.message || "No se pudieron guardar los resultados.",
+            title: "Error al Procesar",
+            description: error.message || "Ocurrió un error inesperado al finalizar el quiz.",
             variant: "destructive",
         });
         setIsLoading(false);
