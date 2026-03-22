@@ -131,18 +131,16 @@ export async function sendEmails({ userInfo, totalScore, answers, adminEmail, in
                 <p><strong>¿Qué sucede ahora?</strong></p>
                 
                 <ul>
-                    <li><strong>1. Revisión personal</strong><br>Javier recibe y revisa personalmente tus respuestas para preparar tu reporte y los puntos clave de tu proceso.</li>
+                    <li><strong>1. Revisión personal</strong><br>Javier recibe y revisa personalmente tus respuestas para preparar tu reporte y comprender los puntos clave de tu proceso actual.</li>
                     <li><strong>2. Correo para agendar tu sesión 1 a 1</strong><br>Una vez que tu análisis esté listo, recibirás un nuevo correo con:<br>
                         <ul>
                             <li>Un resumen claro de tus resultados</li>
                             <li>Un enlace para que elijas el horario de tu sesión individual de 30 minutos</li>
                         </ul>
                     </li>
-                    <li><strong>3. Sesión 1 a 1: conversación y claridad</strong><br>En este espacio, Javier pondrá en palabras lo que estás viviendo por dentro, revisarán juntos tu Índice y trazarán tus siguientes pasos con calma y coherencia.</li>
+                    <li><strong>3. Sesión 1 a 1: conversación y claridad</strong><br>Este sera un espacio de conversación profunda y humana. <br>Javier pondrá en palabras lo que estás viviendo por dentro, revisarán juntos tu Índice y exploraran con calma cuáles pueden ser tus siguientes pasos.</li>
                 </ul>
-
-                <p>Si resuena contigo, en ese momento Javier te presentará el proceso “En busca de Kairós” como una posible forma de acompañamiento.</p>
-                
+              
                 <p>Por ahora, no necesitas hacer nada más.<br>Permite que este proceso se asiente.</p>
 
                 <p>Con aprecio,<br>Javier de la Garza<br>AETER</p>

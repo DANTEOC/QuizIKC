@@ -8,7 +8,6 @@ import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
 import { QuizFinalStep } from './quiz-summary';
-import { QuizFinished } from './quiz-finished';
 import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
@@ -29,7 +28,7 @@ interface QuizContainerProps {
 export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
-  const [quizState, setQuizState] = useState<'info' | 'quiz' | 'final_step' | 'finished'>('info');
+  const [quizState, setQuizState] = useState<'info' | 'quiz' | 'final_step'>('info');
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -177,11 +176,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         
         await addDoc(resultsCollection, quizResult);
 
-        toast({
-            title: "Resultados guardados",
-            description: "Tus resultados se han guardado con éxito.",
-        });
-
         // Llamar a la acción del servidor y manejar el resultado
         const emailResult = await sendEmailsAction({
             userInfo: userInfo,
@@ -192,14 +186,21 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
         });
         
         if (emailResult.success) {
-            setQuizState('finished');
+            // Redirección directa al finalizar con éxito
+            const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
+            const params = new URLSearchParams();
+            params.append('nombre', userInfo.nombre);
+            params.append('email', userInfo.email);
+            
+            const finalUrl = `${baseUrl}?${params.toString()}`;
+            window.location.href = finalUrl;
         } else {
             toast({
                 title: "Error al enviar correos",
                 description: emailResult.error || "No se pudieron enviar los correos. Por favor, contacta al administrador.",
                 variant: "destructive",
             });
-            setQuizState('final_step'); // Mantener al usuario en el paso final
+            setQuizState('final_step'); // Mantener al usuario en el paso final si fallan los correos
         }
 
     } catch (error: any) {
@@ -230,10 +231,6 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
   if (quizState === 'info') {
     return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={userInfo?.nombre} />;
-  }
-
-  if (quizState === 'finished') {
-    return <QuizFinished userInfo={userInfo} />
   }
 
   if (quizState === 'final_step') {
