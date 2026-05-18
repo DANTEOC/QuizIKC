@@ -1,50 +1,26 @@
 
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { CheckCircle } from "lucide-react";
-import type { UserInfo } from "@/lib/types";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-type QuizFinishedProps = {
-  userInfo: UserInfo | null;
-};
-
-export function QuizFinished({ userInfo }: QuizFinishedProps) {
-
-  const handleRedirect = () => {
-    const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
-    const params = new URLSearchParams();
-    if (userInfo) {
-      params.append('nombre', userInfo.nombre);
-      params.append('email', userInfo.email);
-    }
-    
-    const finalUrl = `${baseUrl}?${params.toString()}`;
-    window.location.href = finalUrl;
-  };
-
+export function QuizFinished() {
   return (
-    <Card className="w-full max-w-2xl animate-in fade-in-50 duration-500">
-      <CardHeader className="text-center">
-        <CardTitle className="font-headline text-3xl font-semibold italic" style={{color: '#C9A15F', fontSize: '36px'}}>¡Gracias por completar el diagnóstico!</CardTitle>
-        <CardDescription className="text-primary font-headline italic">Hemos recibido tus respuestas y te contactaremos pronto.</CardDescription>
+    <Card className="w-full max-w-3xl animate-in fade-in-50 duration-500 mx-auto">
+      <CardHeader className="text-center pb-2">
+        <CardTitle className="font-headline text-3xl font-semibold italic" style={{color: '#C9A15F', fontSize: '32px'}}>
+          Gracias por completar el cuestionario del Índice Kairológico de Coherencia.
+        </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-8">
-        <div className="text-center">
-          <p className="text-lg text-primary font-headline">Hemos enviado a tu correo los siguientes pasos.</p>
-           <p className="text-sm text-muted-foreground mt-2">Si no lo encuentras, revisa tu carpeta de spam.</p>
-        </div>
-        
-        <div className="mt-8 flex flex-col items-center gap-4">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Button size="lg" className="scale-110" onClick={handleRedirect}>
-                <CheckCircle className="mr-2 h-5 w-5" />
-                Ver Siguiente Paso
-              </Button>
-          </div>
-        </div>
-
+      <CardContent className="space-y-6 pt-6 px-8 pb-8 text-center text-primary font-headline text-lg">
+        <p>
+          Apreciamos el tiempo, la apertura y la atención que dedicaste a responder cada uno de los reactivos. La información compartida será procesada cuidadosamente para elaborar tu reporte correspondiente, con el propósito de ofrecerte una lectura clara, útil y profesional de tu momento actual.
+        </p>
+        <p>
+          Tu reporte será preparado y enviado a la brevedad por el equipo responsable.
+        </p>
+        <p>
+          Gracias nuevamente por participar en este proceso de reflexión, autoconocimiento y desarrollo consciente.
+        </p>
       </CardContent>
     </Card>
   );

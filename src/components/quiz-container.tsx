@@ -7,7 +7,7 @@ import type { Answers, UserInfo, QuizResult, UserProfile } from '@/lib/types';
 import { QuizProgress } from './quiz-progress';
 import { QuestionCard } from './question-card';
 import { QuizNavigation } from './quiz-navigation';
-import { QuizFinalStep } from './quiz-summary';
+import { QuizFinished } from './quiz-finished';
 import { UserInfoForm } from './user-info-form';
 import { useToast } from "@/hooks/use-toast";
 import { useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase';
@@ -28,7 +28,7 @@ interface QuizContainerProps {
 export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
-  const [quizState, setQuizState] = useState<'info' | 'quiz' | 'final_step'>('info');
+  const [quizState, setQuizState] = useState<'info' | 'quiz' | 'submitting' | 'completed'>('info');
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -105,7 +105,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     }
     const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer, 0);
     setFinalScore(totalScore);
-    setQuizState('final_step');
+    handleFinish(totalScore, ""); // Llamar envío directo en lugar de mostrar resumen
   }
 
   const findOrCreateUser = async (userId: string, userInfo: UserInfo): Promise<string> => {
@@ -147,7 +147,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     }
   };
   
-  const handleFinish = async (inquietudes: string) => {
+  const handleFinish = async (score: number, inquietudes: string) => {
     if (!firestore || !userInfo) {
        toast({
         title: "Información de usuario incompleta",
@@ -167,7 +167,7 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
             userId,
             userInfo,
             answers,
-            totalScore: finalScore,
+            totalScore: score,
             inquietudes: inquietudes,
             createdAt: serverTimestamp(),
         };
@@ -177,19 +177,15 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
 
         const emailResult = await sendEmailsAction({
             userInfo: userInfo,
-            totalScore: finalScore,
+            totalScore: score,
             answers: answers,
             adminEmail: ADMIN_EMAIL,
             inquietudes: inquietudes,
         });
         
         if (emailResult.success) {
-            // REDIRECCIÓN DIRECTA: Ya no mostramos pantalla de Gracias
-            const baseUrl = 'https://www.javierdelagarza.online/diagnosticorecibido';
-            const params = new URLSearchParams();
-            params.append('nombre', userInfo.nombre);
-            params.append('email', userInfo.email);
-            window.location.href = `${baseUrl}?${params.toString()}`;
+            // REDIRECCIÓN DIRECTA ELIMINADA: Mostramos mensaje final en su lugar.
+            setQuizState('completed');
         } else {
             toast({
                 title: "Error al enviar correos",
@@ -225,15 +221,11 @@ export function QuizContainer({ initialUserInfo }: QuizContainerProps) {
     return <UserInfoForm onSubmit={handleUserInfoSubmit} userName={userInfo?.nombre || null} />;
   }
 
-  if (quizState === 'final_step') {
-    return <QuizFinalStep 
-      totalScore={finalScore} 
-      isLoading={isLoading} 
-      onSubmit={handleFinish}
-    />;
+  if (quizState === 'completed') {
+    return <QuizFinished />;
   }
   
-  if (quizState === 'quiz') {
+  if (quizState === 'quiz' || quizState === 'submitting') {
     const currentQuestion = questions[currentQuestionIndex];
     const progress = ((answeredCount) / questions.length) * 100;
 
